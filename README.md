@@ -1,0 +1,23 @@
+# L'Agence Minuit
+
+Jeu web en français pour apprendre ses mots de dictée. Fichiers statiques, chemins relatifs, aucun service en ligne, aucune IA.
+
+- Installer : copier tout le dossier sur un serveur web en HTTPS. Rien à compiler.
+- Changer de version : modifier `js/version.js` (le mode hors ligne suit ce numéro).
+- Données : tout l'accès au stockage est dans `js/donnees.js`.
+- Dictées : `type: 'mots'` aujourd'hui ; le champ est prévu pour des phrases et des textes.
+
+## Sources et licences
+
+- `data/lex` : adapté de Lexique 3.83 (B. New, C. Pallier, lexique.org), CC BY-SA 4.0. Modifications : champs réduits, graphies en « œ », homophones et familles recalculés, mots inadaptés marqués. Même licence.
+- `lib/ocr` : Tesseract.js 7.0.0, tesseract.js-core 7.0.0 et données françaises, Apache 2.0. `worker.min.js` a été corrigé (nom de langue à l'initialisation).
+- `css/polices.css` : Andika et Paytone One, SIL Open Font License 1.1.
+- `voix` : mots et phrases enregistrés une seule fois avec le modèle de synthèse Kokoro-82M (hexgrad, Apache 2.0), voix « ff_siwis », issue du corpus SIWIS (CC BY 4.0). Aucun modèle n'est livré ni exécuté dans le jeu.
+
+## Modules
+
+`jeu.js` (entrainement et dictées), `affaires.js` (enquêtes, boutique), `arcade.js` (trois jeux d'action), `sons.js` (sons fabriqués par le navigateur), `voix.js` (enregistrements, puis voix de la tablette en secours).
+
+## Dossier `outils`
+
+Scripts qui ont servi à fabriquer le dictionnaire, les explications et la voix, et à tester le jeu. Le jeu ne les utilise pas.

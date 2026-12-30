@@ -1,0 +1,317 @@
+tapisserie|i|Dans le salon du château, il y a une tapisserie.
+tapisserie|d|La tapisserie raconte une bataille.
+siècle|d|C'est le siècle des chevaliers.
+siècle|i|Ce château a été construit il y a un siècle.
+fresque|d|La fresque couvre tout le plafond.
+document|i|J'ai trouvé un document très ancien.
+document|d|Range le document dans ton classeur.
+mètre|d|Le mètre sert à mesurer la table.
+façon|i|Elle a une façon amusante de rire.
+façon|d|J'aime la façon dont tu chantes.
+histoire|d|Papi commence l'histoire du pirate.
+conquérant|d|Le conquérant traverse la mer.
+duc|i|Un duc habite dans ce château.
+roi|i|Il était une fois un roi très bavard.
+trône|i|Le roi s'assoit sur un trône en or.
+trône|d|Le trône du roi est couvert d'or.
+absence|i|Après une absence de trois jours, il est revenu.
+absence|d|Personne n'a remarqué l'absence du chat.
+Français|d|Le Français salue son voisin espagnol.
+Anglais|d|L'Anglais boit une tasse de thé.
+couronne|i|La reine porte une couronne en or.
+place|d|La place du village est vide ce soir.
+époque|i|C'était une époque sans voitures.
+époque|d|C'était l'époque des châteaux forts.
+broderie|i|Elle a cousu une broderie sur son sac.
+conquête|i|Ce pays a connu une conquête difficile.
+aperçu|d|L'aperçu du film m'a donné envie de le voir.
+comète|d|La comète brille dans la nuit.
+soldat|i|Un soldat garde la porte du château.
+technique|i|Le peintre utilise une technique secrète.
+ciel|i|Nous marchons sous un ciel étoilé.
+personne|d|La personne assise là-bas est ma tante.
+paysan|i|Un paysan conduit ses vaches au pré.
+seigneur|i|Un seigneur habite dans ce château.
+maitre|i|Ce chien obéit à un maitre très doux.
+domaine|i|Le seigneur possède un domaine immense.
+échange|d|L'échange de cartes commence à midi.
+château|i|Du haut de la colline, on voit un château.
+guerre|i|Une guerre oppose les deux royaumes.
+impôt|d|L'impôt était versé au seigneur.
+cas|d|C'est le cas le plus étrange de l'enquête.
+cas|i|Le détective étudie un cas très étrange.
+vie|i|Les paysans avaient une vie difficile.
+faim|d|La faim réveille le petit loup.
+faim|i|Après la course, j'ai une faim de loup !
+année|i|Il faut une année entière pour voir revenir l'été.
+année|d|L'année commence au mois de janvier.
+travail|i|Ce mur a demandé un travail énorme.
+travail|d|Le travail est enfin terminé.
+calendrier|i|J'ai accroché un calendrier dans ma chambre.
+saison|i|Le printemps est une saison pleine de fleurs.
+saison|d|L'hiver est la saison la plus froide.
+mois|i|Il reste un mois avant les vacances.
+labeur|d|Le labeur des paysans commençait à l'aube.
+labeur|i|Construire ce pont fut un labeur immense.
+église|i|Au centre du village, il y a une église.
+édifice|i|Cette mairie est un édifice de pierre.
+édifice|d|L'édifice domine toute la place.
+croyant|i|Un croyant allume une bougie.
+récit|i|Le voyageur nous fait un récit étonnant.
+récit|d|Le récit du voyageur nous fait rêver.
+journal|i|Papa achète un journal chaque matin.
+mur|i|Le jardin est entouré d'un mur.
+artisan|i|Un artisan fabrique cette chaise en bois.
+portail|i|Au bout du chemin, il y a un portail.
+colonne|d|La colonne soutient le toit du temple.
+chapiteau|d|Le chapiteau du cirque est rouge et jaune.
+chapiteau|i|Le cirque installe un chapiteau sur la place.
+détail|i|Il manque un détail à ce dessin.
+détail|d|Le détective a trouvé le détail important.
+vitrail|i|Le soleil éclaire un vitrail bleu et rouge.
+cathédrale|i|Au milieu de la ville se dresse une cathédrale.
+lumière|i|Au loin, je vois une lumière.
+morceau|d|Le morceau de pain est tombé.
+verre|i|Je voudrais un verre de lait.
+intérieur|i|Cette maison a un intérieur très clair.
+couleur|i|Le violet est une couleur que j'adore.
+couleur|d|Quelle est la couleur de ton vélo ?
+effet|i|Cette potion produit un effet étrange.
+dessous|d|Le dessous de la table est poussiéreux.
+dessous|i|J'ai mis un dessous de verre sur la table.
+acier|d|L'acier de cette épée est très solide.
+acier|i|Cette lame est faite dans un acier très dur.
+addition|i|Je pose une addition sur mon cahier.
+addition|d|L'addition est juste.
+affaire|d|L'affaire du bijou volé est résolue.
+affiche|d|L'affiche annonce un concert.
+âge|d|À l'âge de dix ans, on peut lire de gros livres.
+âge|i|Mon grand-père a atteint un âge respectable.
+aiguille|d|L'aiguille de l'horloge indique midi.
+ami|i|J'ai invité un ami à la maison.
+ami|d|Le chien est l'ami de l'homme.
+ampoule|i|Il faut changer une ampoule dans la cuisine.
+animal|i|Le renard est un animal rusé.
+animal|d|L'animal se cache dans la forêt.
+arbre|i|Un arbre pousse au milieu de la cour.
+argent|d|Je range l'argent dans ma tirelire.
+argent|i|Ce bijou est fait dans un argent très pur.
+assiette|i|Pose une assiette sur la table.
+assiette|d|L'assiette est remplie de frites.
+automne|d|L'automne colore les feuilles en rouge.
+automne|i|Nous avons eu un automne très doux.
+avion|i|Un avion passe au-dessus des nuages.
+baguette|d|La baguette du magicien est cassée.
+bain|d|Le bain est encore chaud.
+ballon|i|Il lance un ballon par-dessus le mur.
+banc|i|Assieds-toi sur un banc du parc.
+bateau|i|Un bateau entre dans le port.
+bête|i|Il y a une bête sous mon lit !
+bête|d|La bête grogne au fond de la grotte.
+bicyclette|i|J'ai reçu une bicyclette rouge.
+bicyclette|d|La bicyclette est rangée dans le garage.
+bonbon|d|Le bonbon colle à mes dents.
+bonheur|i|C'est un bonheur de te revoir.
+bonheur|d|Le bonheur se lit sur son visage.
+bouche|i|Le clown se dessine une bouche immense.
+boulanger|i|Un boulanger vient d'ouvrir dans ma rue.
+bras|i|Il s'est cassé un bras au ski.
+brouillard|i|Un brouillard épais couvre la vallée.
+bruit|i|J'ai entendu un bruit dans le grenier.
+bruit|d|Le bruit de l'orage réveille le chat.
+bureau|i|J'ai un bureau dans ma chambre.
+cahier|i|J'ai besoin d'un cahier neuf.
+cahier|d|Le cahier de poésie est bleu.
+campagne|i|Nous traversons une campagne fleurie.
+carotte|d|La carotte est un légume orange.
+ceinture|i|Il porte une ceinture en cuir.
+ceinture|d|Attache la ceinture avant de partir.
+cerise|i|Il reste une cerise sur le gâteau.
+cerise|d|La cerise a un petit noyau.
+chaise|d|La chaise est trop haute pour moi.
+chambre|i|L'hôtel nous donne une chambre avec un balcon.
+chambre|d|La chambre de ma sœur est violette.
+champ|i|Un épouvantail surveille un champ de blé.
+chanson|d|La chanson passe à la radio.
+chant|i|J'entends un chant dans la forêt.
+chapeau|i|Le magicien porte un chapeau noir.
+chapeau|d|Le vent emporte le chapeau de mamie.
+chat|i|Un chat noir dort sur le toit.
+chat|d|Le chat ronronne sur le canapé.
+chemin|i|Un chemin traverse la forêt.
+chemin|d|Le chemin mène à la rivière.
+cheval|i|Le chevalier monte sur un cheval blanc.
+cheveu|d|Le cheveu est tombé dans la soupe.
+chien|i|Un chien aboie dans la rue.
+chocolat|i|Je bois un chocolat chaud.
+chocolat|d|Le chocolat fond au soleil.
+chose|d|C'est la chose la plus drôle du monde.
+classe|i|Il y a une classe au bout du couloir.
+classe|d|La classe est décorée pour la fête.
+clé|i|J'ai trouvé une clé sous le tapis.
+cœur|i|Elle dessine un cœur sur la vitre.
+cœur|d|Le cœur bat plus vite quand on court.
+colline|i|Le moulin est perché sur une colline.
+corps|i|Le serpent a un corps très long.
+côté|i|La pièce a un côté pile et un côté face.
+côté|d|Regarde le côté droit de l'image.
+cousin|i|J'ai un cousin qui habite à Lyon.
+cousin|d|Le cousin de Léa joue du piano.
+crayon|i|Prête-moi un crayon bleu.
+crayon|d|Le crayon est mal taillé.
+cuisine|i|Le restaurant a une cuisine immense.
+danger|d|Le danger est écarté.
+décembre|d|Nous partons le premier décembre.
+dent|d|La dent du requin est pointue.
+dessert|i|Je voudrais un dessert au chocolat.
+désert|i|Le Sahara est un désert de sable.
+dessin|i|J'ai fait un dessin pour toi.
+dessin|d|Le dessin est accroché au mur.
+doigt|i|Il s'est coincé un doigt dans la porte.
+drap|i|Le fantôme porte un drap blanc.
+eau|i|La source donne une eau très pure.
+échelle|i|Il faut une échelle pour monter au grenier.
+école|i|Une école vient d'ouvrir dans le quartier.
+élève|i|Un élève lève la main.
+élève|d|L'élève range ses affaires.
+éléphant|i|Un éléphant ne passe pas par cette porte !
+enfant|i|Un enfant joue dans le sable.
+ennemi|i|Le chevalier affronte un ennemi redoutable.
+ennemi|d|L'ennemi approche du château.
+envie|i|J'ai une envie de crêpes !
+envie|d|L'envie de rire est trop forte.
+escalier|i|Un escalier secret descend à la cave.
+étoile|d|L'étoile du soir s'allume la première.
+exemple|d|L'exemple du livre est facile à comprendre.
+exercice|i|Je termine un exercice de calcul.
+exercice|d|L'exercice est écrit au tableau.
+famille|i|Une famille de canards traverse la route.
+femme|i|Une femme pilote cet avion.
+femme|d|La femme au chapeau rouge est artiste.
+fenêtre|i|Quelqu'un a laissé une fenêtre ouverte.
+fête|i|Nous préparons une fête surprise.
+feuille|d|La feuille tourbillonne dans le vent.
+fille|i|Une fille joue de la guitare.
+fille|d|La fille du boulanger est dans ma classe.
+fils|i|Le roi a un fils et deux filles.
+fleur|d|La fleur s'ouvre au soleil.
+fois|d|La fois suivante, il a gagné.
+forêt|i|Une forêt entoure le village.
+frère|i|J'ai un frère plus jeune que moi.
+frère|d|Le frère de Tom court très vite.
+fruit|d|Le fruit est tombé de l'arbre.
+garçon|i|Un garçon court après le bus.
+garçon|d|Le garçon joue au ballon dans la cour.
+gâteau|i|Maman prépare un gâteau aux pommes.
+genou|i|Il s'est écorché un genou.
+guêpe|d|La guêpe tourne autour du verre.
+herbe|i|Le thym est une herbe qui sent bon.
+heure|i|Le train part dans une heure.
+heure|d|C'est l'heure de se coucher.
+hiver|i|Nous avons eu un hiver très froid.
+hiver|d|L'hiver arrive avec la neige.
+homme|d|L'homme au parapluie marche vite.
+hôpital|i|On construit un hôpital près de la gare.
+image|i|Colle une image dans ton cahier.
+image|d|L'image est un peu floue.
+jambe|i|Le pirate a une jambe de bois.
+jardin|i|Derrière la maison, il y a un jardin.
+jeu|i|Nous inventons un jeu de piste.
+jeu|d|Le jeu commence dans une minute.
+journée|i|Nous avons passé une journée à la plage.
+journée|d|La journée a été bien remplie.
+lait|d|Le lait est dans le réfrigérateur.
+lait|i|Au café, mamie commande un lait chaud.
+langue|i|L'espagnol est une langue chantante.
+leçon|i|J'ai une leçon de piano ce soir.
+leçon|d|La leçon parle des volcans.
+lit|i|Le chat a trouvé un lit douillet.
+lit|d|Le lit est près de la fenêtre.
+magasin|i|Un magasin de jouets vient d'ouvrir.
+main|i|Un fantôme agite une main dans l'ombre.
+maison|i|Les cochons construisent une maison en briques.
+maison|d|La maison a des volets verts.
+marché|i|Chaque samedi, il y a un marché sur la place.
+mer|i|Le bateau glisse sur une mer calme.
+mère|i|La lionne est une mère attentive.
+mère|d|La mère du poussin est la poule.
+midi|d|Le midi, nous mangeons à la cantine.
+montagne|i|Une montagne se dresse à l'horizon.
+mouchoir|d|Le mouchoir est au fond de ma poche.
+mouton|i|Un mouton s'est échappé du pré.
+musique|i|J'entends une musique au loin.
+neige|i|Une neige épaisse couvre les toits.
+nez|i|Le clown a un nez rouge.
+nez|d|Le nez du chien est tout froid.
+nuit|i|Nous avons passé une nuit sous la tente.
+numéro|i|Compose un numéro de téléphone.
+numéro|d|Le numéro gagnant est le douze.
+œuf|d|L'œuf roule jusqu'au bord de la table.
+œil|d|L'œil du cyclone est très calme.
+oiseau|i|Un oiseau fait son nid dans le cerisier.
+orchestre|i|Un orchestre joue sur la place.
+pain|i|Achète un pain au chocolat.
+peinture|i|Le musée expose une peinture célèbre.
+peur|i|J'ai eu une peur bleue !
+peur|d|La peur fait trembler le lapin.
+photo|i|Il y a une photo de nous sur le mur.
+photo|d|La photo est un peu floue.
+pied|i|Il saute sur un pied.
+pied|d|Le pied de la chaise est cassé.
+pièce|d|La pièce d'or a disparu.
+pierre|i|Il lance une pierre dans l'eau.
+pierre|d|La pierre est trop lourde.
+plancher|i|Le grenier a un plancher en bois.
+pluie|i|Une pluie fine tombe sur la ville.
+poids|i|Le sportif soulève un poids énorme.
+poisson|i|Un poisson saute hors de l'eau.
+port|d|Le port est plein de bateaux.
+port|i|Le navire se réfugie dans un port.
+poule|i|Une poule traverse la cour.
+printemps|d|Le printemps réveille les fleurs.
+printemps|i|Après un printemps pluvieux, voici l'été.
+question|i|J'ai une question à te poser.
+question|d|La question est difficile.
+racine|i|J'ai trébuché sur une racine.
+reine|i|Chaque ruche a une reine.
+renard|i|Un renard traverse le jardin.
+repas|i|Nous partageons un repas au bord du lac.
+riz|d|Le riz cuit dans la casserole.
+riz|i|Le cuisinier prépare un riz parfumé.
+sable|i|Cette plage a un sable très fin.
+sang|d|Le sang circule dans tout le corps.
+sang|i|Le lézard est un animal qui a un sang froid.
+science|i|L'astronomie est une science passionnante.
+serpent|i|Un serpent glisse entre les pierres.
+sœur|i|J'ai une sœur qui adore danser.
+sœur|d|La sœur de Paul collectionne les timbres.
+soleil|i|Un soleil brillant se lève sur la mer.
+sommeil|d|Le sommeil arrive doucement.
+sommeil|i|L'ours tombe dans un sommeil profond.
+source|i|Une source coule entre les rochers.
+souris|i|Une souris a grignoté le fromage.
+tache|d|La tache ne veut pas partir.
+temps|i|Il y a un temps pour jouer et un temps pour dormir.
+terre|i|Les marins aperçoivent une terre inconnue.
+tête|i|Le dragon a une tête énorme.
+théâtre|i|La ville construit un théâtre.
+théâtre|d|Le théâtre est plein ce soir.
+toit|i|La cabane a un toit de paille.
+trésor|i|Le pirate cherche un trésor.
+trésor|d|Le trésor est caché sous le chêne.
+train|i|Un train traverse la vallée.
+vallée|i|La rivière traverse une vallée verte.
+vent|i|Un vent glacé souffle ce matin.
+ventre|i|Le hérisson a un ventre tout doux.
+ventre|d|Le ventre du chat est blanc.
+viande|i|Le lion dévore une viande crue.
+village|i|Nous arrivons dans un village tranquille.
+ville|i|Paris est une ville immense.
+visage|i|Elle dessine un visage souriant.
+voisin|i|J'ai un voisin très gentil.
+voisin|d|Le voisin arrose ses tomates.
+voix|i|Elle chante avec une voix douce.
+voix|d|La voix du chanteur est grave.
+voyage|i|Nous préparons un voyage en Italie.
+voyage|d|Le voyage a duré trois heures.
+argent|i|Ce bijou est fait dans un argent très pur.

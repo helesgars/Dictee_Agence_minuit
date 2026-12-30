@@ -34,7 +34,13 @@ E.sort(reverse=True);cpt={'NOM':1500,'VER':700,'ADJ':600,'ADV':120}
 for f,k,g,ge in E:
     if cpt[g]<=0: continue
     cpt[g]-=1;T+=[(y,'extra') for y in (formes(k,ge or '?') if g=='NOM' else [k])]
+T+=[(x,'mot') for x in ('une chanteuse','la chanteuse','un chanteur','le chanteur')]
 T=list(dict.fromkeys(T));vus=set();T=[t for t in T if not(t[0] in vus or vus.add(t[0]))]
+# mots que le moteur prononce à l'anglaise : orthographe donnée à la voix, jamais affichée
+SAY=[(r"\bAssieds-toi\b",'Assié toi'),(r"\bcouds\b",'cou'),(r"\bcrawl\b",'crole'),(r"\bdos\b",'dau'),(r"\bfoot\b",'foute'),(r"\bpull\b",'pule'),(r"\bmenthe\b",'mante'),(r"\btraversons\b",'traverssons'),(r"qu'hier\b","qu'ière"),(r"\benneigée\b",'anneigée'),(r"\bcool\b",'coule')]
+def oral(t):
+    for a,b in SAY: t=re.sub(a,b,t)
+    return t
 def nomf(t): return C+'/'+hashlib.md5(t.encode()).hexdigest()
 phon={}
 def ph(t):
@@ -69,12 +75,12 @@ if __name__=='__main__':
         cible=ph(t);mieux=None
         base=t if t[-1] in '.!?:' else t+'.'
         nu=not re.match(r"^(un |une |le |la |les |des |l'|s')",t)
-        ess=[('seul',.84),('seul',.76),(base,.84)] if ty=='mot' and nu else [('seul',.84),('seul',.92)] if ty=='extra' and nu else [(base,.84),('seul',.84),(t+' !',.84)] if ty=='mot' else [(base,.84),(t+' !',.84),(base,.74)] if ty=='mot' else [(base,.84),('seul',.9)] if ty=='extra' else [(base,.9)]
+        ess=[('seul',.84),('seul',.76),(base,.84)] if ty=='mot' and nu else [('seul',.84),('seul',.92)] if ty=='extra' and nu else [(base,.84),('seul',.84),(t+' !',.84)] if ty=='mot' else [(base,.84),(t+' !',.84),(base,.74)] if ty=='mot' else [(base,.84),('seul',.9)] if ty=='extra' else [(base,.9),(base,.84),(base,.96)]
         for tx,v in ess:
-            if tx=='seul': y,sr=voix_mot.seul(tts,t,v)
-            else: a=tts.generate(tx,sid=30,speed=v);y=np.array(a.samples,np.float32);sr=a.sample_rate
+            if tx=='seul': y,sr=voix_mot.seul(tts,oral(t),v)
+            else: a=tts.generate(oral(tx),sid=30,speed=v);y=np.array(a.samples,np.float32);sr=a.sample_rate
             if len(y)<2000: continue
-            y=net(y,sr);e=VE.ecoute(asr,y,sr) if ty!='phrase' else '';d=dist(cible,ph(e)) if ty!='phrase' else 0
+            y=net(y,sr);e=VE.ecoute(asr,y,sr) ; d=dist(cible,ph(e))
             if mieux is None or d<mieux[0]-.05: mieux=(d,e,y,sr,tx)
             if d<=(.12 if ty!='phrase' else .15): break
         if mieux is None: continue

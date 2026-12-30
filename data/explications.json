@@ -31,7 +31,7 @@
 "combattre":{"e":"C'est « battre » avec « com » devant : on garde les deux t. Devant le b, on écrit m et pas n.","p":"Le chevalier va combattre le dragon.","t":[2,3,5,6],"f":["battre","combat"]},
 "apercevoir":{"e":"Un seul p. Devant le e, le c se prononce déjà [s], donc pas de cédille. Elle revient devant le u : « aperçu ».","p":"On peut apercevoir la mer d'ici.","t":[4],"f":["aperçu","percevoir"]},
 "traverser":{"e":"Il vient de « travers ». Après un r, un seul s suffit pour faire le son [s].","p":"Regarde bien avant de traverser la rue.","t":[6],"f":["travers","traversée"]},
-"célèbre":{"e":"Deux accents différents : é aigu d'abord, puis è grave, car la syllabe d'après finit par un e muet. Dans « célébrité », les deux sont aigus.","p":"Cette chanteuse est très célèbre.","t":[1,3],"f":["célébrité"]},
+"célèbre":{"e":"Deux accents différents : é aigu d'abord, puis è grave, car la syllabe d'après finit par un e muet. Dans « célébrité », les deux sont aigus.","p":"Ce château est très célèbre.","t":[1,3],"f":["célébrité"]},
 "unique":{"e":"On part de « un » : unique, c'est quand il n'y en a qu'un. Le son [k] s'écrit « que », au masculin comme au féminin.","p":"Ce bijou est unique au monde.","t":[3,4],"f":["un","uniquement","unité"]},
 "précis":{"e":"Le c devant le i se prononce [s]. Le s final est muet, mais on l'entend dans « précise ».","p":"Donne-moi un rendez-vous précis.","t":[3,5],"f":["précise","précision","précisément"]},
 "précieux":{"e":"C'est la famille de « prix » : ce qui est précieux a un grand prix. Les adjectifs en « -euse » au féminin s'écrivent « -eux » au masculin.","p":"Ce collier est très précieux.","t":[3,7],"f":["précieuse","précieusement"]},

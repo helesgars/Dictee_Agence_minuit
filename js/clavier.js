@@ -6,17 +6,23 @@ const Clavier = (() => {
     let t = debut, maj = false;
     const dessine = () => {
       const c = x => maj ? x.toLocaleUpperCase('fr') : x, b = x => `<button data-k="${x === "'" ? '&#39;' : x}">${c(x)}</button>`;
-      zone.innerHTML = `<div class="clavier" aria-label="Clavier"><div class="acc">${[...A].map(b).join('')}</div>${L.map((l, i) => `<div>${i === 2 ? `<button data-f="maj" class="large ${maj ? 'actif' : ''}" aria-pressed="${maj}">Maj</button>` : ''}${[...l].map(b).join('')}${i === 2 ? '<button data-f="eff" class="large" aria-label="Effacer">Effacer</button>' : ''}</div>`).join('')}<div>${surLettre ? '' : `<button data-f="tout" class="large">Tout effacer</button><button data-f="esp" class="esp">Espace</button><button data-f="ok" class="ok">${ok}</button>`}</div></div>`;
+      zone.innerHTML = `<div class="clavier" aria-label="Clavier"><div class="acc">${[...A].map(b).join('')}</div>${L.map((l, i) => `<div>${i === 2 ? `<button data-f="maj" class="large ${maj ? 'actif' : ''}" aria-pressed="${maj}">Maj</button>` : ''}${[...l].map(b).join('')}</div>`).join('')}<div>${surLettre ? '' : `<button data-f="eff" class="eff">Effacer</button><button data-f="esp" class="esp">Espace</button><button data-f="ok" class="ok">${ok}</button>`}</div></div>`;
     };
     const frappe = (k, f) => {
       if (f === 'maj') { maj = !maj; return dessine(); }
       if (f === 'ok') return surOk(t);
-      if (f === 'eff') t = [...t].slice(0, -1).join(''); else if (f === 'tout') t = ''; else if (f === 'esp') { if (t && !t.endsWith(' ')) t += ' '; }
+      if (f === 'eff') t = [...t].slice(0, -1).join(''); else if (f === 'esp') { if (t && !t.endsWith(' ')) t += ' '; }
       else if (k) { const x = maj ? k.toLocaleUpperCase('fr') : k; if (maj) { maj = false; dessine(); } if (surLettre) return surLettre(x); if ([...t].length < 40) t += x; }
       surTexte(t);
     };
     dessine(); surTexte(t);
-    zone.onpointerdown = e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); frappe(b.dataset.k, b.dataset.f); } };
+    // « Effacer » est à gauche, loin de « Valider » ; en restant appuyé, il efface en continu
+    let repete = 0; const stop = () => { clearTimeout(repete); repete = 0; };
+    zone.onpointerdown = e => {
+      const b = e.target.closest('button'); if (!b) return; e.preventDefault(); stop(); frappe(b.dataset.k, b.dataset.f);
+      if (b.dataset.f === 'eff') { const encore = () => { if (!zone.isConnected || !t) return stop(); frappe(null, 'eff'); repete = setTimeout(encore, 85); }; repete = setTimeout(encore, 480); }
+    };
+    zone.onpointerup = zone.onpointercancel = zone.onpointerleave = stop;
     // clavier physique, s'il y en a un
     if (ecoute) removeEventListener('keydown', ecoute);
     ecoute = e => {

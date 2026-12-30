@@ -10,7 +10,7 @@ with jeu(port=8126) as p:
     p.wait_for_selector('h1');suite(p);p.wait_for_timeout(200);p.screenshot(path=V+'c1.png');suite(p);p.wait_for_timeout(200);lettres(p,'une tapisserie');p.click('[data-f=ok]');p.wait_for_timeout(200);p.screenshot(path=V+'c2.png')
     # toutes les touches du clavier
     suite(p);p.wait_for_selector('.saisie');p.wait_for_timeout(100);K="éèêëàâçîïôùûœ'-";lettres(p,K);r1=p.inner_text('.saisie')
-    p.click('[data-f=tout]');lettres(p,'Écœurant');print('clavier',r1==K,p.inner_text('.saisie'))
+    [p.click('[data-f=eff]') for _ in K];lettres(p,'Écœurant');print('clavier',r1==K,p.inner_text('.saisie'))
     # débordements, tous écrans, plusieurs tailles
     for w,h in [(1280,800),(1333,690),(800,1280),(800,1130),(412,840)]:
         p.set_viewport_size({'width':w,'height':h});pb=[]

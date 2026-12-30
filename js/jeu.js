@@ -41,7 +41,7 @@ const Jeu = (() => {
     const toutDunCoup = M.reglages().rythme !== 'etale', nouveaux = d ? d.entrees.filter(e => M.statut(M.mot(e.motId)) === 'nouveau').length : 0; const seances = d ? Donnees.tous('journal').filter(x => x.dictee === d.id) : [], commence = seances.some(x => x.type === 'apprendre'); let mission;
     const quand = d?.dateControle && pr.jours != null ? (Jour.ecart(Jour.de(), d.dateControle) <= 0 ? "C'est le jour de la dictée." : `La dictée est ${Jour.ecart(Jour.de(), d.dateControle) === 1 ? 'demain' : Jour.joli(d.dateControle)}.`) : '';
     if (!ds.length) mission = `<h1>L'agence attend sa première enquête</h1><p class="dit">Demande à un parent d'ajouter la fiche de la semaine.</p>`;
-    else if (toutDunCoup && pr.groupes.length) mission = `<h1>${commence ? `Encore ${pl(nouveaux, 'mot')} à apprendre` : `${pl(nouveaux, 'mot')} à apprendre`}</h1><p class="dit">Enquête ${ech(d.numero)} : ${ech(d.theme)}. ${quand} On passe vite sur les mots que tu sais déjà, et tu peux faire une pause quand tu veux.</p>
+    else if (toutDunCoup && pr.groupes.length) mission = `<h1>${commence ? `Encore ${pl(nouveaux, 'mot')} à apprendre` : `${pl(nouveaux, 'mot')} à apprendre`}</h1><div class="compte clair"><span class="vert"><b>${d.entrees.length - nouveaux}</b> acquis</span><span class="gris"><b>${nouveaux}</b> à faire</span><span class="rose"><b>${d.entrees.length}</b> en tout</span></div><p class="dit">Enquête ${ech(d.numero)} : ${ech(d.theme)}. ${quand} On passe vite sur les mots que tu sais déjà, et tu peux faire une pause quand tu veux.</p>
       <div class="rang"><button class="b p g" data-a="tout">${ic('eclair')}${commence ? 'Continuer' : 'Tout apprendre'}</button>${nouveaux > pr.groupes[0].length ? `<button class="b" data-a="apprendre">Seulement ${pl(pr.groupes[0].length, 'mot')}</button>` : ''}</div>`;
     else if (pr.aujourdhui > 0) mission = `<h1>${pr.objectif ? 'Objectif du jour atteint !' : 'Mission du jour'}</h1><p class="dit">${pr.objectif ? 'Tout ce que tu fais maintenant, c\'est en plus.' : 'Une mission suffit pour réussir ta journée.'} Enquête ${ech(d.numero)} : ${ech(d.theme)}. ${quand}</p>
       <div class="rang"><button class="b p g" data-a="apprendre">${ic('loupe')}Apprendre ${pl(pr.groupes[0].length, 'mot')}</button>${pr.aujourdhui > 1 ? `<span>${pr.aujourdhui} petites missions conseillées aujourd'hui</span>` : ''}</div>`;
@@ -87,8 +87,11 @@ const Jeu = (() => {
   /* ================= apprendre ================= */
   const explication = x => `<div class="pourquoi"><h3>${x.niveau === 3 ? 'Mémoire photo' : 'Pourquoi ça s\'écrit comme ça ?'}</h3><p>${ech(x.texte)}</p>${x.autre ? `<p>${ech(x.autre)}</p>` : ''}</div>`;
   const famille = x => x.famille.length ? `<div class="fam">Même famille : ${x.famille.slice(0, 4).map(f => `<span>${ech(f)}</span>`).join('')}</div>` : '';
+  /** Compteurs toujours visibles : [nombre, libellé, couleur]. La barre reprend les mêmes couleurs. */
+  const compteurs = s => s.compte ? `<div class="compte" role="status">${s.compte.map(([n, t, k]) => `<span class="${k}"><b>${n}</b> ${t}</span>`).join('')}</div>` : '';
+  const jauge = s => s.compte ? s.compte.filter(c => c[3] !== false).map(([n, , k]) => `<i class="${k}" style="width:${100 * n / Math.max(1, s.total)}%"></i>`).join('') : `<i style="width:${100 * s.i / s.total}%"></i>`;
   function cadre(s, corps, clavier) {
-    ecran(`<div class="jeu"><div class="barre"><button class="rond" data-quitter aria-label="Arrêter">${ic('croix')}</button><div class="av" role="progressbar" aria-valuenow="${s.i}" aria-valuemax="${s.total}"><i style="width:${100 * s.i / s.total}%"></i></div></div><div class="feuille ${clavier ? 'serre' : ''}">${corps}</div>${clavier ? '<div class="zk"></div>' : ''}</div>`);
+    ecran(`<div class="jeu"><div class="barre"><button class="rond" data-quitter aria-label="Arrêter">${ic('croix')}</button><div class="av" role="progressbar" aria-valuenow="${s.i}" aria-valuemax="${s.total}">${jauge(s)}</div></div>${compteurs(s)}<div class="feuille ${clavier ? 'serre' : ''}">${corps}</div>${clavier ? '<div class="zk"></div>' : ''}</div>`);
     App().onkeydown = null;
     App().onclick = async e => {
       if (e.target.closest('[data-quitter]')) { const r = await fenetre('<h2>On fait une pause ?</h2><p>Ce que tu as déjà fait est enregistré.</p>', [['Continuer', 'non', 'p'], ['Arrêter', 'oui']]); if (r.v === 'oui') { s.stop?.(); accueil(); } }
@@ -113,35 +116,36 @@ const Jeu = (() => {
     await fin({ titre: 'Mission accomplie !', texte: `${pl(entrees.length, 'mot appris', 'mots appris')}. ${justes === cs.length ? 'Tous écrits de mémoire !' : `${justes} sur ${cs.length} écrits du premier coup, et tu as repris les autres.`}`, xp, montee, bilan });
   }
   /** Toute la fiche en une séance. Un mot écrit juste du premier coup est validé tout de suite ;
-      un mot raté est expliqué, réécrit, puis revient un peu plus tard et encore une fois à la fin. */
+      un mot raté est expliqué, réécrit, puis revient une seule fois, un peu plus tard. */
   async function toutApprendre(d) {
-    const file = M.groupes(d).flat().map(e => ({ e, reste: 0 })), total = file.length, chrono = temps(); let vivant = true, faits = 0, sus = 0, xp = 0, montee = false, clos = false, dernierePause = 0;
+    const file = M.groupes(d).flat().map(e => ({ e, reste: 0 })), aFaire = file.length, total = d.entrees.length, deja = total - aFaire, chrono = temps(); let vivant = true, faits = 0, sus = 0, fautes = 0, xp = 0, montee = false, clos = false, dernierePause = 0;
     const clore = async () => { if (clos) return; clos = true; if (faits) await M.journal({ type: 'apprendre', dictee: d.id, mots: faits, justes: sus, total: faits, duree: chrono.ms, tout: true }); };
     const s = { i: 0, total, stop: () => { vivant = false; clore(); } }, points = async n => { xp += n; if (await M.gagner(n)) montee = true; };
+    const compter = enCours => { const l = enCours ? [enCours, ...file] : file, rev = l.filter(x => x.reste || x.faux).length; s.i = deja + faits; s.compte = [[deja + faits, 'acquis', 'vert'], [rev, 'à revoir', 'jaune'], [l.length - rev, 'à faire', 'gris'], [fautes, fautes > 1 ? 'erreurs' : 'erreur', 'rose', false]]; };
     while (file.length) {
       const it = file.shift(), cs = M.cartes([it.e]), neuf = !it.reste; let juste = true, vu = false;
       for (const c of cs) {
-        const x = Biblio.expliquer(c.mot, c.cat, c.article); s.i = faits; s.son = l => Voix.dire(l ? [dit(c)] : neuf ? [dit(c), x.lecture] : [dit(c)], { lent: l });
+        const x = Biblio.expliquer(c.mot, c.cat, c.article); compter(it); s.son = l => Voix.dire(l ? [dit(c)] : neuf ? [dit(c), x.lecture] : [dit(c)], { lent: l });
         const p = taper(s, neuf ? 'Écris ce mot comme tu penses' : 'Et maintenant, tu t\'en souviens ?', c, `${x.phrase ? `<p class="exemple">${trou(x.phrase, c.mot)}</p>` : ''}${neuf ? '<button class="b l petit" data-vu>Je ne sais pas, montre-moi</button>' : ''}`);
         const v = $('[data-vu]'), montre = new Promise(ok => { if (v) v.onclick = () => setTimeout(() => ok(null)); }); s.son(); const t = await Promise.race([p, montre]);
         chrono.pas(); if (!vivant) return;
         if (t === null) { juste = false; vu = true; await decouvrir(s, c); if (!vivant) return; continue; }
         const a = M.analyserReponse(c, t);
         if (a.juste) bandeau(a.article.autre ? `Juste ! Petit rappel : on dit « ${dit(c)} ».` : hasard(COURAGE), 1700);
-        else { juste = false; await corriger(s, c, a); if (!vivant) return; if (neuf) await M.noter(it.e.motId, false, { type: a.mot.type, test: true }); }
+        else { juste = false; fautes++; it.faux = true; compter(it); await corriger(s, c, a); if (!vivant) return; if (neuf) await M.noter(it.e.motId, false, { type: a.mot.type, test: true }); }
         chrono.pas();
       }
       if (juste && neuf) { await M.noter(it.e.motId, true, { test: true }); faits++; sus++; await points(10); }
-      else if (juste && --it.reste <= 0) { await M.noter(it.e.motId, true); faits++; await points(12); }
-      else if (juste) file.push(it);                                                     // dernier contrôle, en fin de séance
-      else { if (neuf) it.reste = 2; file.splice(Math.min(4, file.length), 0, it); }      // revient après quelques autres mots
+      else if (juste || it.reste >= 2) {      // retrouvé, ou déjà revu deux fois : la suite, ce sera demain
+        await M.noter(it.e.motId, true); faits++; await points(12); }
+      else { it.reste++; file.splice(Math.min(5, file.length), 0, it); }                 // revient après cinq autres mots
       if (faits - dernierePause >= 10 && file.length > 3) {
-        dernierePause = faits; s.i = faits; cadre(s, `<div class="fete">${Dessins.portrait('ravi')}</div><h1>${faits} mots sur ${total}</h1><p class="exemple">${sus ? `Dont ${pl(sus, 'réussi', 'réussis')} du premier coup. ` : ''}Tu peux souffler un peu, boire un verre d'eau, ou continuer sur ta lancée.</p><div class="rang c pousse"><button class="b" data-stop>Je continue plus tard</button><button class="b p g" data-suite>Je continue</button></div>`);
+        dernierePause = faits; compter(); cadre(s, `<div class="fete">${Dessins.portrait('ravi')}</div><h1>${deja + faits} mots sur ${total}</h1><p class="exemple">${sus ? `Dont ${pl(sus, 'réussi', 'réussis')} du premier coup. ` : ''}Tu peux souffler un peu, boire un verre d'eau, ou continuer sur ta lancée.</p><div class="rang c pousse"><button class="b" data-stop>Je continue plus tard</button><button class="b p g" data-suite>Je continue</button></div>`);
         const stop = await Promise.race([attendre().then(() => false), attendre('[data-stop]').then(() => true)]); if (!vivant) return; if (stop) break;
       }
     }
-    await clore(); const fini = faits >= total;
-    await fin({ titre: fini ? 'Toute la fiche est apprise !' : 'Bien avancé !', texte: `${pl(faits, 'mot appris', 'mots appris')}, dont ${sus} écrits du premier coup.${fini ? ' Il ne reste plus qu\'à faire la dictée quand tu veux.' : ` Il en reste ${total - faits}, ils t'attendent.`}`, xp, montee });
+    await clore(); const fini = faits >= aFaire;
+    await fin({ titre: fini ? 'Toute la fiche est apprise !' : 'Bien avancé !', texte: `${pl(faits, 'mot appris', 'mots appris')}, dont ${sus} écrits du premier coup${fautes ? ` et ${pl(fautes, 'erreur corrigée', 'erreurs corrigées')}` : ''}.${fini ? ' Il ne reste plus qu\'à faire la dictée quand tu veux.' : ` Il en reste ${aFaire - faits}, ils t'attendent.`}`, xp, montee });
   }
   async function decouvrir(s, c) {
     const x = Biblio.expliquer(c.mot, c.cat, c.article); s.son = lent => Voix.dire(lent ? [dit(c)] : [dit(c), x.lecture], { lent });
@@ -266,7 +270,7 @@ const Jeu = (() => {
     let vivant = true; const chrono = temps(), s = { i: b.n, total: b.cartes.length, stop: () => { vivant = false; b.ms += chrono.ms; Donnees.garder('divers', b); } };
     await Donnees.garder('divers', b);
     for (; b.n < b.cartes.length; b.n++) {
-      const c = b.cartes[b.n], x = Biblio.expliquer(c.mot, c.cat, c.article), forme = c.sur > 1 ? (c.i ? ', deuxième forme' : ', première forme') : '', indice = x.phrase ? '' : NAT[c.cat] + '.'; s.i = b.n;
+      const c = b.cartes[b.n], x = Biblio.expliquer(c.mot, c.cat, c.article), forme = c.sur > 1 ? (c.i ? ', deuxième forme' : ', première forme') : '', indice = x.phrase ? '' : NAT[c.cat] + '.'; s.i = b.n; s.compte = [[b.n, b.n > 1 ? 'écrits' : 'écrit', 'vert'], [b.cartes.length - b.n, 'à écrire', 'gris']];
       s.son = lent => Voix.dire(lent ? [dit(c)] : [dit(c), x.lecture || indice, dit(c)], { lent, silence: 900 });
       const plus = `${b.lecteur ? `<div class="note">Pour l'adulte : <button class="b petit" data-lire>Voir le mot</button></div>` : ''}<p class="exemple">${x.phrase ? trou(x.phrase, c.mot) : indice}</p>`;
       const titre = `${ech(b.titre)}, mot ${b.n + 1} sur ${b.cartes.length}${forme}`; let t;
@@ -280,7 +284,7 @@ const Jeu = (() => {
   async function correction(b, s, chrono) {
     let vivant = true; s.stop = () => { vivant = false; }; let res;
     if (b.papier) {
-      s.i = s.total; const faux = new Set();
+      s.i = s.total; s.compte = null; const faux = new Set();
       cadre(s, `<h2>Compare avec ton cahier</h2><p>Touche les mots que tu veux revoir. Les autres sont justes.</p><div class="rang c">${b.cartes.map((c, i) => `<button class="puce maitrise" style="font-size:21px;padding:9px 14px" data-r="${i}" aria-pressed="false">${ech(dit(c))}</button>`).join('')}</div><div class="rang c pousse"><button class="b p g" data-suite>J'ai comparé</button></div>`);
       $$('[data-r]').forEach(e => e.onclick = () => { const i = +e.dataset.r, f = !faux.has(i); f ? faux.add(i) : faux.delete(i); e.className = 'puce ' + (f ? 'presque' : 'maitrise'); e.setAttribute('aria-pressed', f); });
       await attendre(); if (!vivant) return; await M.compter('papier');
@@ -294,9 +298,9 @@ const Jeu = (() => {
     await M.journal({ type: b.type, dictee: b.dictee || null, mots: vus.size, justes: ok.length, total: res.length, duree: b.ms + chrono.ms, papier: !!b.papier });
     if (b.entiere) await M.compter('entieres'); if (b.type === 'mystere') await M.compter('mysteres'); const montee = await M.gagner(xp);
     const mots = ko.length && !test;
-    s.i = 0; s.total = Math.max(1, ko.length);
+    let repris = 0; const suivi = () => { s.i = ok.length + repris; s.total = res.length; s.compte = [[ok.length, ok.length > 1 ? 'justes' : 'juste', 'vert'], ...(test ? [] : [[repris, repris > 1 ? 'corrigés' : 'corrigé', 'bleu']]), [ko.length - repris, test ? 'à apprendre' : 'à reprendre', 'jaune']]; }; suivi();
     cadre(s, `<h1>${ko.length ? `${pl(ok.length, 'mot juste', 'mots justes')} sur ${res.length}` : 'Tout est juste !'}</h1>${res.some(r => r.a.article.autre) ? `<p class="note">Petit rappel des déterminants (ça ne compte pas comme une erreur) : ${res.filter(r => r.a.article.autre).map(r => ech(dit(r.c))).join(', ')}.</p>` : ''}<div class="rang c">${ok.map(r => `<span class="puce maitrise" style="font-size:19px;padding:6px 12px">${ech(dit(r.c))}</span>`).join('')}</div>${ko.length ? `<p class="exemple">${test ? `${pl(ko.length, 'mot sera appris', 'mots seront appris')} pendant les prochaines missions.` : `${pl(ko.length, 'mot mérite', 'mots méritent')} un deuxième regard.${ko.length > 1 ? ' On les reprend un par un.' : ''}`}</p>` : ''}<div class="rang c pousse"><button class="b p g" data-suite>${mots ? (ko.length > 1 ? 'Je les reprends' : 'Je le reprends') : 'Continuer'}</button></div>`); await attendre(); if (!vivant) return;
-    if (mots) for (const { c, a } of ko) { await corriger(s, c, a); if (!vivant) return; s.i++; }
+    if (mots) for (const { c, a } of ko) { suivi(); await corriger(s, c, a); if (!vivant) return; repris++; }
     await fin({ titre: ko.length ? 'Belle enquête !' : 'Enquête parfaite !', texte: test ? `${pl(ok.length, 'mot déjà su', 'mots déjà sus')} : c'est du temps gagné.` : `${pl(ok.length, 'mot juste', 'mots justes')} du premier coup${ko.length ? `, ${pl(ko.length, 'repris et corrigé', 'repris et corrigés')}` : ''}.`, xp, montee, bilan });
   }
 

@@ -37,7 +37,9 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 @media(max-width:560px){.autres{grid-template-columns:1fr}h1{font-size:28px}}
 /* écran de jeu */
 .jeu{min-height:100dvh;display:flex;flex-direction:column;background:var(--nuit)}
-.barre{display:flex;align-items:center;gap:14px;padding:10px 16px}.barre .av{flex:1;height:14px;border-radius:9px;background:#ffffff22;overflow:hidden}.barre .av i{display:block;height:100%;background:var(--corail);border-radius:9px;transition:width .3s}
+.barre{display:flex;align-items:center;gap:14px;padding:10px 16px}.barre .av{flex:1;height:14px;border-radius:9px;background:#ffffff22;overflow:hidden}.barre .av i{display:block;height:100%;background:var(--corail);border-radius:9px;transition:width .3s}.barre .av:has(i+i){display:flex}.barre .av i.vert{background:#6fdca8;border-radius:0}.barre .av i.jaune{background:var(--lune);border-radius:0}.barre .av i.bleu{background:#8cc8ff;border-radius:0}.barre .av i.gris{background:transparent}
+.compte{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:0 14px 10px;font-size:18px;line-height:1.2}.compte span{background:#ffffff1a;border-radius:12px;padding:5px 14px;white-space:nowrap}.compte b{font-size:22px;margin-right:2px}.compte .vert{background:#6fdca8;color:#06291d}.compte .jaune{background:var(--lune);color:#2d2200}.compte .bleu{background:#8cc8ff;color:#06243d}.compte.clair{padding:0;justify-content:flex-start}.compte.clair .gris{background:#fff}.compte.clair .rose{background:transparent}
+@media(max-height:760px) and (orientation:landscape){.compte{padding-bottom:6px;font-size:16px}.compte b{font-size:18px}.compte span{padding:3px 12px}}
 .feuille{flex:1;background:#fff;color:var(--encre);border-radius:26px;margin:0 14px 14px;padding:20px 24px;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center;overflow:auto}
 .feuille::before{content:'';margin-top:auto}.feuille.serre{padding:14px 20px;gap:10px}
 .feuille .pousse{margin-top:auto;padding-top:6px}
@@ -65,8 +67,8 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 .clavier>div{display:flex;gap:6px;justify-content:center;max-width:1000px;margin:auto;width:100%}
 .clavier button{flex:1 1 0;height:clamp(46px,6.6vh,60px);border-radius:11px;background:#fff;color:var(--encre);font-size:26px;font-weight:700;box-shadow:0 3px 0 #0006;display:grid;place-items:center;max-width:96px}
 .clavier button:active{background:var(--lune);transform:translateY(2px)}.clavier .acc button{background:var(--menthe)}
-.clavier button.large{flex:2.2 1 0;max-width:none;font-size:18px}.clavier button.esp{flex:4 1 0;max-width:none;font-size:18px}.clavier button.ok{background:var(--corail);flex:2.6 1 0;max-width:none;font-size:20px}.clavier button.actif{background:var(--lune)}
-@media(max-width:600px){.clavier>div{gap:4px}.clavier button{font-size:21px}.clavier button.large,.clavier button.esp,.clavier button.ok{font-size:15px}}
+.clavier button.large{flex:2.2 1 0;max-width:none;font-size:18px}.clavier button.esp{flex:4 1 0;max-width:none;font-size:18px}.clavier button.eff{flex:2.8 1 0;max-width:none;font-size:20px;background:var(--lune)}.clavier button.ok{margin-left:clamp(10px,3vw,40px);background:var(--corail);flex:2.8 1 0;max-width:none;font-size:20px}.clavier button.actif{background:var(--lune)}
+@media(max-width:600px){.clavier>div{gap:4px}.clavier button{font-size:21px}.clavier button.large,.clavier button.esp,.clavier button.eff,.clavier button.ok{font-size:15px}}
 /* pages claires : carnet, parent */
 .page{background:var(--menthe);color:var(--encre);min-height:100dvh;padding:0 0 60px}
 .page>header{background:var(--nuit);color:#fff;display:flex;align-items:center;gap:14px;padding:14px 20px;position:sticky;top:0;z-index:5}.page>header h1{flex:1;font-size:26px}
@@ -125,3 +127,4 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 @media(min-width:900px) and (orientation:landscape){.coffre{grid-template-rows:none;grid-template-columns:minmax(0,1fr) 260px;align-items:center;max-width:1000px;margin:auto}.coffre .b{min-width:0;width:100%;min-height:120px}}
 .mission .jouer-carte{margin-top:4px;font-size:22px;justify-content:flex-start;text-align:left;width:100%}.jouer-carte small{display:block;font-weight:400;font-size:16px}.jouer-carte{display:flex;align-items:center;gap:16px;background:var(--lune)!important;color:#2d2200;border-radius:var(--r);padding:8px 18px!important}.jouer-carte svg{width:58px!important;height:70px!important;flex:none}.jouer-carte small{color:#5d4a08!important}
 .mission .b:not(.p):not(.l):not(.jouer-carte){background:#fff}
+body:has(.jeu .compte) .bandeau.t{top:124px}

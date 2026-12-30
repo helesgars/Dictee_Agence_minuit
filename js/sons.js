@@ -21,5 +21,5 @@ const Sons = (() => {
     clearInterval(boucle); boucle = null; if (!oui || !musiqueOk() || !ctx()) return; pas = 0;
     boucle = setInterval(() => { if (document.hidden) return; const i = pas % 16; if (BASSE[i]) note(BASSE[i], 0, .3, { v: .2 }); if (pas % 32 > 15 && CHANT[i]) note(CHANT[i], 0, .35, { type: 'sine', v: .06 }); if (i % 4 === 2) note(5200, 0, .03, { type: 'square', v: .012 }); pas++; }, 270);
   }
-  return { jouer: n => { if (actif()) J[n]?.(); }, musique };
+  return { enMarche: () => !!boucle, jouer: n => { if (actif()) J[n]?.(); }, musique };
 })();

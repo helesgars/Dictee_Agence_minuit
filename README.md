@@ -32,3 +32,8 @@ Scripts qui ont servi à fabriquer le dictionnaire, les explications et la voix,
 - Course sur les toits : voleur à rattraper, trampolines, aimant à pièces, quatre ambiances, ville différente à chaque partie.
 - Séries de bonnes lettres (pièces doublées puis triplées), étoiles par jeu, trois défis par jour.
 - Un nouveau jeu s'ajoute avec `Arcade.ajouter(id, { nom, but }, fonction)`.
+
+## Version 0.6.0
+
+- Le repaire de Virgule (`js/repaire.js`) : pièce à décorer, meubles, murs, sols, objets retrouvés. Un meuble s'ajoute avec une ligne dans `OBJ`.
+- Boutique : compagnons, pelotes, trainées, parapluies, nouveaux vêtements et pelages (dessins dans `js/dessins.js`, prix dans `js/affaires.js`). Tout est décoratif.

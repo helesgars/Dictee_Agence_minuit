@@ -87,7 +87,7 @@ const Donnees = (() => {
       if (!ici) mem.divers.set(o.id, o);
       else if (o.id === 'profil') {
         const r = (o.modifie || 0) > (ici.modifie || 0) ? o : ici, a = r === o ? ici : o;
-        mem.divers.set('profil', { ...r, xp: Math.max(o.xp || 0, ici.xp || 0), badges: { ...a.badges, ...r.badges }, affaires: Math.max(o.affaires || 0, ici.affaires || 0), pieces: Math.max(o.pieces || 0, ici.pieces || 0), objets: { ...a.objets, ...r.objets }, achats: { ...a.achats, ...r.achats }, indices: Math.max(o.indices || 0, ici.indices || 0), joues: { ...a.joues, ...r.joues }, etoiles: Object.fromEntries([...new Set([...Object.keys(a.etoiles || {}), ...Object.keys(r.etoiles || {})])].map(k => [k, Math.max(a.etoiles?.[k] || 0, r.etoiles?.[k] || 0)])) });
+        mem.divers.set('profil', { ...r, xp: Math.max(o.xp || 0, ici.xp || 0), badges: { ...a.badges, ...r.badges }, affaires: Math.max(o.affaires || 0, ici.affaires || 0), pieces: Math.max(o.pieces || 0, ici.pieces || 0), objets: { ...a.objets, ...r.objets }, achats: { ...a.achats, ...r.achats }, indices: Math.max(o.indices || 0, ici.indices || 0), repaire: r.repaire || a.repaire, joues: { ...a.joues, ...r.joues }, etoiles: Object.fromEntries([...new Set([...Object.keys(a.etoiles || {}), ...Object.keys(r.etoiles || {})])].map(k => [k, Math.max(a.etoiles?.[k] || 0, r.etoiles?.[k] || 0)])) });
       } else if ((o.modifie || 0) > (ici.modifie || 0)) mem.divers.set(o.id, o);
     }
     await ecrire(TABLES.map(t => [t, tous(t)]), true);

@@ -46,7 +46,9 @@ if __name__=='__main__':
         p.click('[data-a=affaire]');affaire(p);print(p.evaluate("(({pieces,objets,affaires,xp,badges})=>({pieces,objets,affaires,xp,badges}))(Moteur.profil())"))
         p.click('[data-a=affaire]');affaire(p,'-2')
         p.click('[data-a=boutique]');p.wait_for_timeout(150);p.screenshot(path=V+'k2.png');p.evaluate("(()=>{const q=Moteur.profil();q.pieces=900;Donnees.garder('divers',q)})()")
-        for a in['melon','rondes','cape','roux']:p.click(f'[data-art={a}]');p.wait_for_timeout(120)
+        for a in['melon','rondes','cape','roux']:
+            if a=='roux':p.click('[data-ray=pelages]')
+            p.click(f'[data-art={a}]');p.click('.voile [data-v=oui]');p.wait_for_timeout(200)
         p.screenshot(path=V+'k3.png');p.click('[data-retour]');p.click('[data-a=musee]');p.wait_for_timeout(100);p.screenshot(path=V+'k4.png');p.click('[data-retour]')
         p.evaluate("(()=>{const q=Moteur.profil();q.affaires=5;Donnees.garder('divers',q)})()");p.wait_for_timeout(100);p.evaluate('void Affaires.salle()');p.wait_for_timeout(250)
         for j in['toits','ombres','coffre','musee','pelote']:

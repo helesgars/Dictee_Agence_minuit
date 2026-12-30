@@ -2,7 +2,7 @@
 importScripts('./js/version.js');
 const PREFIXE = 'agence-minuit-', CACHE = PREFIXE + self.VERSION;
 const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'css/polices.css', 'css/style.css', 'img/icone-192.png', 'img/icone-512.png',
-  'js/version.js', 'js/donnees.js', 'js/lexique.js', 'js/regles.js', 'js/moteur.js', 'js/dessins.js', 'js/voix.js', 'js/clavier.js', 'js/ocr.js', 'js/jeu.js', 'js/sons.js', 'js/arcade.js', 'js/jeux2.js', 'js/affaires.js', 'js/rapport.js', 'js/parent.js', 'js/fichiers.js', 'js/app.js',
+  'js/version.js', 'js/donnees.js', 'js/lexique.js', 'js/regles.js', 'js/moteur.js', 'js/dessins.js', 'js/voix.js', 'js/clavier.js', 'js/ocr.js', 'js/jeu.js', 'js/sons.js', 'js/arcade.js', 'js/jeux2.js', 'js/affaires.js', 'js/repaire.js', 'js/rapport.js', 'js/parent.js', 'js/fichiers.js', 'js/app.js',
   'data/explications.json', 'data/dictees.json', 'data/voix.json', ...['a', 'b', 'c', 'd', 'e', 'fg', 'hijk', 'lm', 'no', 'pq', 'r', 's', 'tuvwxyz'].map(g => `data/lex/${g}.csv`),
   'lib/ocr/tesseract.min.js', 'lib/ocr/worker.min.js', 'lib/ocr/coeur-simd.js', 'lib/ocr/coeur-simple.js', 'lib/ocr/fra.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' }))))));

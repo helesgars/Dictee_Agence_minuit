@@ -6,7 +6,24 @@ const Affaires = (() => {
   const EXCUSES = ['Je voulais seulement l\'essayer !', 'Je comptais le rendre… mardi prochain.', 'C\'était pour faire une surprise à ma grand-mère !', 'Bon, d\'accord. Mais avoue que mon déguisement était réussi.', 'Sans ce chat, personne n\'aurait rien vu !', 'Je croyais que c\'était un magasin en libre-service.', 'Mes doigts ont glissé dessus. Pendant dix minutes.', 'Bien joué, détective. La prochaine fois, je courrai plus vite.'];
   const HABITS = ['#7b4a68', '#2f6f7a', '#57608f', '#7a5b34', '#3f7a5a', '#83443c'];
   const SHOP = [['beret', 'Béret d\'artiste', 'tete', 25], ['fleur', 'Fleur de nuit', 'tete', 30], ['melon', 'Chapeau melon', 'tete', 45], ['bonnet', 'Bonnet de nuit', 'tete', 50], ['haut', 'Haut-de-forme', 'tete', 80], ['casque', 'Casque de DJ', 'tete', 95], ['couronne', 'Couronne royale', 'tete', 160], ['rondes', 'Lunettes de détective', 'yeux', 40], ['monocle', 'Monocle doré', 'yeux', 60], ['etoiles', 'Lunettes de star', 'yeux', 90], ['noeud', 'Nœud papillon', 'cou', 35], ['echarpe', 'Écharpe rayée', 'cou', 55], ['cape', 'Cape de minuit', 'cou', 120], ['gris', 'Pelage gris', 'pelage', 50], ['roux', 'Pelage roux', 'pelage', 60], ['blanc', 'Pelage blanc', 'pelage', 70], ['etoile', 'Pelage ciel étoilé', 'pelage', 180]];
-  const dispo = () => { const n = (M.profil().affaires || 0); return ['toits', 'ombres', ...(n >= 1 ? ['coffre'] : [])]; };
+  const dispo = () => { const n = (M.profil().affaires || 0); return ['toits', 'ombres', ...['coffre', 'musee', 'pelote'].slice(0, n)]; };
+  const OUVRE = { coffre: 1, musee: 2, pelote: 3 };             // affaires à résoudre pour ouvrir chaque jeu
+
+  /* ---- défis du jour : trois petits buts, dont toujours un avec les mots de la dictée ---- */
+  const graine = () => [...Jour.de()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
+  function defis() {
+    const g = graine(), d = dispo(), jeu = d[g % d.length], appris = Donnees.tous('journal').filter(s => s.jour === Jour.de() && !['arcade', 'decouverte'].includes(s.type)).reduce((a, s) => a + (s.mots || 0), 0), p = M.profil(), n = p.defis?.jour === Jour.de() ? p.defis : { jour: Jour.de(), finis: {} };
+    const L = [{ id: 'mots', t: 'Apprendre ou réviser 5 mots', but: 5, a: appris }, [{ id: 'lettres', t: 'Attraper 20 lettres', but: 20 }, { id: 'pieces', t: 'Gagner 40 pièces en jouant', but: 40 }, { id: 'serie', t: 'Réussir une série de 10 lettres', but: 10 }][g % 3], g % 4 === 3 ? { id: 'affaire', t: 'Classer une affaire', but: 1 } : { id: 'jeu-' + (n.jeu || jeu), jeu: n.jeu || jeu, t: `Faire une partie de « ${Arcade.JEUX[n.jeu || jeu].nom} »`, but: 1 }];
+    return L.map(x => ({ ...x, a: Math.min(x.but, x.a ?? n[x.id] ?? 0), fini: !!n.finis[x.id] }));
+  }
+  /** Enregistre ce qui vient d'être joué, puis verse 15 pièces par défi terminé. Renvoie les défis tout juste réussis. */
+  async function compter(faits = {}) {
+    const p = M.profil(), j = Jour.de(); if (p.defis?.jour !== j) p.defis = { jour: j, finis: {} }; const n = p.defis, fixe = defis().find(x => x.jeu); if (fixe) n.jeu ??= fixe.jeu;
+    for (const [k, v] of Object.entries(faits)) n[k] = k === 'serie' ? Math.max(n[k] || 0, v) : (n[k] || 0) + v; const neufs = defis().filter(x => !x.fini && x.a >= x.but);
+    for (const x of neufs) { n.finis[x.id] = 1; p.pieces = (p.pieces || 0) + 15; } await Donnees.garder('divers', p); return neufs;
+  }
+  const annonce = l => l.length ? `Défi réussi : ${l.map(x => x.t.toLowerCase()).join(' et ')}. ${15 * l.length} pièces !` : '';
+  const rangee = n => `<span class="etoiles" aria-label="${pl(n, 'étoile')} sur 3">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
 
   /* ---- fabrication d'une affaire ---- */
   const TESTS = [
@@ -45,17 +62,19 @@ const Affaires = (() => {
     const p = M.profil(), q = enquete(), mots = choisirMots(4), manque = OBJETS.map((_, i) => i).filter(i => !(p.objets || {})[i]); if (!q || mots.length < 1) return null;
     while (mots.length < 4) mots.push(mots[mots.length % Math.max(1, new Set(mots).size)]);
     const d = dispo(), j = M.melanger(d); let jeux = [...j, ...M.melanger(d), ...d].slice(0, 4); for (let i = 1; i < 4; i++) if (jeux[i] === jeux[i - 1]) jeux[i] = d.find(x => x !== jeux[i - 1]);
-    if ((p.affaires || 0) === 1) jeux[0] = 'coffre', jeux[1] = 'toits';
+    { const neuf = Object.keys(OUVRE).find(k => OUVRE[k] === (p.affaires || 0)); if (neuf) { jeux[0] = neuf; if (jeux[1] === neuf) jeux[1] = 'toits'; if (jeux[2] === jeux[1]) jeux[2] = 'ombres'; if (jeux[3] === jeux[2]) jeux[3] = neuf; } }
     return { id: 'affaire', ...q, objet: (manque.length ? hasard(manque) : Math.random() * 24 | 0), lieu: Math.random() * 20 | 0, mots, jeux, etape: 0, phase: 'debut', elimines: [], pieces: 0, fautes: 0, ms: 0 };
   }
 
   /* ---- écrans ---- */
   const bourse = () => `<span class="bourse">${ic('piece')}<b>${M.profil().pieces || 0}</b></span>`;
-  function salle() {
-    Sons.musique(false); const p = M.profil(), enCours = Donnees.un('divers', 'affaire'), n = p.affaires || 0, nb = Object.keys(p.objets || {}).length, assez = Donnees.tous('mots').some(m => M.entreeDe(m.id));
+  async function salle() {
+    Sons.musique(false); const gagnes = await compter(); const p = M.profil(), enCours = Donnees.un('divers', 'affaire'), n = p.affaires || 0, nb = Object.keys(p.objets || {}).length, assez = Donnees.tous('mots').some(m => M.entreeDe(m.id));
     ecran(`<div class="nuit"><header><button class="rond" data-a="retour" aria-label="Retour en ville">${ic('retour')}</button><h1>Les affaires de la nuit</h1>${bourse()}<button class="rond" data-a="sons" aria-label="Sons et musique" aria-pressed="${M.reglages().sons !== false}">${ic(M.reglages().sons === false ? 'croix' : 'note')}</button></header>
       <main><section class="une"><div class="chatte">${D.portrait()}</div><div><h2>${enCours ? 'Une affaire t\'attend' : n ? 'Un nouveau vol cette nuit !' : 'Ta première affaire !'}</h2><p>${enCours ? `${OBJETS[enCours.objet]} : l'enquête continue. ${enCours.etape ? `Tu as déjà ${pl(enCours.etape, 'indice')} sur 4.` : 'Le premier indice t\'attend.'}` : 'Un objet a disparu, douze suspects, et Virgule qui court déjà sur les toits. Gagne les indices, trouve le coupable !'}</p><button class="b p g" data-a="affaire" ${assez ? '' : 'disabled'}>${ic('loupe')}${enCours ? 'Reprendre l\'affaire' : 'Mener l\'enquête'}</button></div></section>
-      <section class="cases"><button data-a="boutique">${ic('etoile')}<b>La boutique de Virgule</b><small>Chapeaux, lunettes, capes et pelages</small></button><button data-a="musee">${ic('carnet')}<b>Objets retrouvés</b><small>${nb} sur ${OBJETS.length}</small></button>${Object.entries(Arcade.JEUX).map(([k, j]) => dispo().includes(k) ? `<button data-jeu="${k}">${ic('manette')}<b>${j.nom}</b><small>Partie rapide, 3 mots</small></button>` : `<button disabled>${ic('cadenas')}<b>Jeu secret</b><small>Résous une affaire pour l'ouvrir</small></button>`).join('')}</section></main></div>`);
+      <section class="defis"><h2>Défis du jour</h2>${defis().map(x => `<div class="${x.fini ? 'fini' : ''}"><b>${x.t.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')}</b><span class="jauge"><i style="width:${100 * x.a / x.but}%"></i></span><small>${x.fini ? 'Réussi' : x.but > 1 ? `${x.a} sur ${x.but}` : '15 pièces'}</small></div>`).join('')}</section>
+      <section class="cases">${Object.entries(Arcade.JEUX).map(([k, j]) => dispo().includes(k) ? `<button data-jeu="${k}">${ic('manette')}<b>${j.nom}</b>${(p.joues || {})[k] || !(OUVRE[k] > 1) ? rangee((p.etoiles || {})[k] || 0) : '<small class="neuf">Nouveau, à essayer !</small>'}</button>` : `<button disabled>${ic('cadenas')}<b>Jeu secret</b><small>Encore ${pl(OUVRE[k] - n, 'affaire')} à résoudre</small></button>`).join('')}<button data-a="boutique">${ic('etoile')}<b>La boutique de Virgule</b><small>Chapeaux, lunettes, capes et pelages</small></button><button data-a="musee">${ic('carnet')}<b>Objets retrouvés</b><small>${nb} sur ${OBJETS.length}</small></button></section></main></div>`);
+    if (gagnes.length) { bandeau(annonce(gagnes)); Sons.jouer('serie'); }
     App().onkeydown = null; App().onclick = async e => {
       const b = e.target.closest('[data-a]'), j = e.target.closest('[data-jeu]'); if (j) return rapide(j.dataset.jeu); if (!b) return;
       if (b.dataset.a === 'retour') return Jeu.accueil(); if (b.dataset.a === 'boutique') return boutique(); if (b.dataset.a === 'musee') return musee(); if (b.dataset.a === 'affaire') return mener();
@@ -80,10 +99,11 @@ const Affaires = (() => {
     return new Promise(ok => { ecran(`<div class="jeu"><div class="feuille" style="margin-top:14px"><p class="consigne">Nouveau mot de passe : retiens-le bien !</p>${Jeu.motHtml(c, x.pieges)}${Jeu.explication(x)}<div class="rang c pousse"><button class="b" data-son>${ic('son')}Écouter</button><button class="b p g" data-suite>${suite}</button></div></div></div>`); s.son(); App().onclick = e => { if (e.target.closest('[data-son]')) s.son(); if (e.target.closest('[data-suite]')) ok(true); }; });
   }
   async function rapide(jeu) {
-    const mots = choisirMots(3); let pieces = 0, i = 0; const t0 = Date.now(), n = M.profil().affaires || 0;
-    for (const id of mots) { const c = carte(id); await motDePasse(c, 'C\'est parti !'); const r = await Arcade.jouer(jeu, c, { niveau: n, etape: `Mot ${++i} sur ${mots.length}.` }); if (!r) return salle(); pieces += r.pieces; }
-    const p = M.profil(); p.pieces = (p.pieces || 0) + pieces; await Donnees.garder('divers', p); await M.gagner(5 * mots.length); await M.journal({ type: 'arcade', mots: mots.length, justes: mots.length, total: mots.length, duree: Math.min(9e5, Date.now() - t0) }); Sons.jouer('victoire');
-    const r = await fenetre(`${D.portrait('ravi')}<h2>Jolie partie !</h2><p><b>${pieces} pièces</b> gagnées.</p>`, [['Rejouer', 'oui', 'p'], ['Terminer', 'non']]); r.v === 'oui' ? rapide(jeu) : salle();
+    const mots = choisirMots(3); let pieces = 0, i = 0, fautes = 0, lettres = 0, serie = 0; const t0 = Date.now(), n = M.profil().affaires || 0;
+    for (const id of mots) { const c = carte(id); await motDePasse(c, 'C\'est parti !'); const r = await Arcade.jouer(jeu, c, { niveau: n, etape: `Mot ${++i} sur ${mots.length}.` }); if (!r) return salle(); pieces += r.pieces; fautes += r.fautes; lettres += r.lettres; serie = Math.max(serie, r.serie); }
+    const p = M.profil(), et = fautes === 0 ? 3 : fautes <= 3 ? 2 : 1, avant = (p.etoiles || {})[jeu] || 0; p.pieces = (p.pieces || 0) + pieces; p.etoiles = { ...p.etoiles, [jeu]: Math.max(avant, et) }; p.joues = { ...p.joues, [jeu]: ((p.joues || {})[jeu] || 0) + 1 }; await Donnees.garder('divers', p); await M.gagner(5 * mots.length); await M.journal({ type: 'arcade', mots: mots.length, justes: mots.length, total: mots.length, duree: Math.min(9e5, Date.now() - t0) }); Sons.jouer('victoire');
+    const reussis = await compter({ lettres, pieces, serie, ['jeu-' + jeu]: 1 });
+    const r = await fenetre(`${D.portrait('ravi')}<h2>${et > avant && avant ? 'Nouveau record !' : 'Jolie partie !'}</h2><p class="grandes">${rangee(et)}</p><p><b>${pieces} pièces</b> gagnées. ${et === 3 ? 'Aucune lettre à côté : partie parfaite !' : 'Trois étoiles quand aucune lettre n\'est à côté.'}</p>${reussis.length ? `<p><b>${annonce(reussis)}</b></p>` : ''}`, [['Rejouer', 'oui', 'p'], ['Terminer', 'non']]); r.v === 'oui' ? rapide(jeu) : salle();
   }
 
   function tableau(a, haut, bas, jouable) {
@@ -101,7 +121,7 @@ const Affaires = (() => {
     while (a.etape < 4) {
       if (a.phase === 'action') {
         const c = carte(a.mots[a.etape]); await motDePasse(c, 'Je l\'ai retenu'); const r = await Arcade.jouer(a.jeux[a.etape], c, { niveau: M.profil().affaires || 0, etape: `Indice ${a.etape + 1} sur 4.` }); temps(); if (!r) { await garde(a); return salle(); }
-        a.pieces += r.pieces; a.fautes += r.fautes; a.phase = 'tri'; await garde(a); Sons.jouer('indice');
+        a.pieces += r.pieces; a.fautes += r.fautes; { const p = M.profil(); p.joues = { ...p.joues, [a.jeux[a.etape]]: ((p.joues || {})[a.jeux[a.etape]] || 0) + 1 }; } await compter({ lettres: r.lettres, pieces: r.pieces, serie: r.serie, ['jeu-' + a.jeux[a.etape]]: 1 }); a.phase = 'tri'; await garde(a); Sons.jouer('indice');
       }
       const [cle, val, texte] = TESTS[a.indices[a.etape]], aSortir = a.suspects.map((s, i) => i).filter(i => !a.elimines.includes(i) && a.suspects[i][cle] !== val), choix = new Set();
       ecran(tableau(a, `<h2>${texte.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')}</h2><p role="status" id="aide">Touche les suspects qui <b>ne correspondent pas</b> à cet indice.</p>`, '<button class="b p g" data-ok>J\'ai trié !</button>', true));
@@ -121,9 +141,9 @@ const Affaires = (() => {
     const uniques = [...new Set(a.mots)].slice(0, 3), bilan = [], v = { i: a.ecrits.length, total: uniques.length, stop: () => { temps(); garde(a); } }; let xp = 30;
     for (const id of uniques) { if (a.ecrits.some(x => x.id === id)) continue; const c = carte(id), r = await Jeu.ecrireDeMemoire(v, c, 'Pour le mandat : écris'); a.ecrits.push({ id, juste: r.juste }); v.i++; const n = await M.noter(id, r.juste, { type: r.juste ? null : r.mot.type, revision: true }); bilan.push({ c, r: n }); temps(); await garde(a); }
     const justes = a.ecrits.filter(x => x.juste).length; xp += justes * 10 + (uniques.length - justes) * 5; const prime = 15 + justes * 5, p = M.profil(); p.affaires = (p.affaires || 0) + 1; p.pieces = (p.pieces || 0) + a.pieces + prime; p.objets = { ...p.objets, [a.objet]: Jour.de() }; await Donnees.garder('divers', p); await Donnees.oublier('divers', 'affaire');
-    const montee = await M.gagner(xp); await M.journal({ type: 'affaire', mots: uniques.length, justes, total: uniques.length, duree: a.ms }); Sons.jouer('victoire');
-    ecran(`<div class="nuit"><main class="intro"><div class="arrestation"><div class="coup">${D.suspect(s)}<span class="grille2"></span></div><div class="chatte">${D.portrait('ravi')}</div></div><h2>${s.nom} avoue tout !</h2><p>«\u00a0${hasard(EXCUSES)}\u00a0»</p><div class="butin"><div>${D.objet(a.objet)}<b>${OBJETS[a.objet]}</b></div><div>${ic('piece')}<b>${a.pieces + prime} pièces</b></div></div>${p.affaires === 1 ? '<p><b>Nouveau jeu débloqué : le coffre-fort !</b></p>' : ''}<button class="b p g" data-ok>Affaire classée</button></main></div>`);
+    const montee = await M.gagner(xp); await M.journal({ type: 'affaire', mots: uniques.length, justes, total: uniques.length, duree: a.ms }); await compter({ affaire: 1 }); Sons.jouer('victoire'); const ouvert = Object.keys(OUVRE).find(k => OUVRE[k] === p.affaires);
+    ecran(`<div class="nuit"><main class="intro"><div class="arrestation"><div class="coup">${D.suspect(s)}<span class="grille2"></span></div><div class="chatte">${D.portrait('ravi')}</div></div><h2>${s.nom} avoue tout !</h2><p>«\u00a0${hasard(EXCUSES)}\u00a0»</p><div class="butin"><div>${D.objet(a.objet)}<b>${OBJETS[a.objet]}</b></div><div>${ic('piece')}<b>${a.pieces + prime} pièces</b></div></div>${ouvert ? `<p><b>Nouveau jeu débloqué : ${Arcade.JEUX[ouvert].nom} !</b></p>` : ''}<button class="b p g" data-ok>Affaire classée</button></main></div>`);
     await attend(e => e.target.closest('[data-ok]') ? 1 : undefined); await Jeu.fin({ titre: 'Affaire classée !', texte: `${pl(justes, 'mot écrit', 'mots écrits')} sans faute sur le mandat.`, xp, montee, bilan, retour: salle, bouton: 'Continuer' });
   }
-  return { salle, SHOP, OBJETS, enquete, TESTS };
+  return { salle, SHOP, OBJETS, enquete, TESTS, defis, rapide };
 })();

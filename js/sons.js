@@ -9,7 +9,8 @@ const Sons = (() => {
     g.gain.setValueAtTime(0, q); g.gain.linearRampToValueAtTime(v, q + .012); g.gain.exponentialRampToValueAtTime(.001, q + d); o.connect(g).connect(sortie); o.start(q); o.stop(q + d + .03);
   }
   const J = {
-    saut: () => note(300, 0, .16, { type: 'sine', v: .16, glisse: 1.9 }), piece: () => { note(1180, 0, .08, { v: .1 }); note(1570, .06, .16, { v: .1 }); },
+    miaou: () => { note(520, 0, .16, { type: 'triangle', v: .12, glisse: 1.5 }); note(760, .14, .3, { type: 'triangle', v: .12, glisse: .62 }); }, serie: () => [659, 880, 1175].forEach((f, i) => note(f, i * .06, .16, { v: .12 })),
+    ressort: () => note(220, 0, .3, { type: 'sine', v: .2, glisse: 3.4 }), saut: () => note(300, 0, .16, { type: 'sine', v: .16, glisse: 1.9 }), piece: () => { note(1180, 0, .08, { v: .1 }); note(1570, .06, .16, { v: .1 }); },
     lettre: () => { note(523, 0, .12); note(784, .08, .22); }, pouf: () => note(240, 0, .18, { type: 'sine', v: .12, glisse: .7 }), clic: () => note(700, 0, .04, { v: .08 }),
     mot: () => [523, 659, 784, 1047].forEach((f, i) => note(f, i * .09, .28)), indice: () => [440, 554, 659].forEach((f, i) => note(f, i * .12, .3, { type: 'sine', v: .22 })),
     victoire: () => [523, 523, 523, 698, 880, 784, 698, 1047].forEach((f, i) => note(f, [0, .12, .24, .36, .6, .78, .9, 1.05][i], .35))

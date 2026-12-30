@@ -18,10 +18,9 @@ Jeu web en français pour apprendre ses mots de dictée. Fichiers statiques, che
 
 `jeu.js` (entrainement et dictées), `affaires.js` (enquêtes, boutique), `arcade.js` (trois jeux d'action), `sons.js` (sons fabriqués par le navigateur), `voix.js` (enregistrements, puis voix de la tablette en secours).
 
-## Améliorer la lecture des photos
+## Version 0.5.0
 
-L'espace parent peut préparer un rapport de lecture (`js/rapport.js`) : texte lu, corrections, réglages du cadre. Rien n'est envoyé. Avec la photo, `outils/t7.py` montre comment rejouer la lecture et `outils/t_coins.py` mesure la lecture avec des cadres imprécis.
-
-## Dossier `outils`
-
-Scripts qui ont servi à fabriquer le dictionnaire, les explications et la voix, et à tester le jeu. Le jeu ne les utilise pas.
+- Deux nouveaux jeux d'action (`js/jeux2.js`) : la nuit au musée (après 2 affaires) et le lance-pelote (après 3).
+- Course sur les toits : voleur à rattraper, trampolines, aimant à pièces, quatre ambiances, ville différente à chaque partie.
+- Séries de bonnes lettres (pièces doublées puis triplées), étoiles par jeu, trois défis par jour.
+- Un nouveau jeu s'ajoute avec `Arcade.ajouter(id, { nom, but }, fonction)`.

@@ -7,15 +7,22 @@ SAUTE="""()=>{const t=Arcade.test,{chat,lampions,saut,toitures,api}=t;if(window.
 def arcade(p,n=''):
     """joue un mini-jeu tout seul"""
     p.wait_for_selector('.arcade');p.wait_for_timeout(700)
-    if p.locator('.aire canvas').count():
+    ty=p.evaluate("Arcade.test.type||''")
+    if ty=='musee':
+        g='musee';p.wait_for_timeout(500);p.screenshot(path=V+f'j-musee{n}.png');p.evaluate("""()=>{const T=Arcade.test;window.__vu=0;window.__b=setInterval(()=>{if(T.api.m.fini)return clearInterval(window.__b);const l=T.lettres.find(l=>l.bon);if(l)T.va(l.x,l.y)},60)}""")
+    elif ty=='pelote':
+        g='pelote';p.wait_for_timeout(500);p.screenshot(path=V+f'j-pelote{n}.png');p.evaluate("""()=>{const T=Arcade.test;window.__b=setInterval(()=>{if(T.api.m.fini)return clearInterval(window.__b);if(T.balles.length)return;const b=T.ballons.find(b=>b.bon),[x,y]=T.base();if(!b)return;const Y=T.Y(b),autres=T.ballons.filter(o=>o!==b);
+          for(let vy=-1050;vy<=-560;vy+=70)for(let vx=-700;vx<=700;vx+=35){const q={x,y,vx,vy};let ok=0;for(let k=0;k<130;k++){T.vole(q,.0167);const tt=k*.0167;if(autres.some(o=>Math.hypot(o.x+o.v*tt-q.x,T.Y(o)-q.y)<64))break;if(Math.hypot(b.x+b.v*tt-q.x,Y-q.y)<34){ok=1;break}if(q.y>y+20)break}if(ok){T.lance({vx,vy});return}}},150)}""")
+    elif p.locator('.aire canvas').count():
         p.evaluate(SAUTE);p.wait_for_timeout(2500);p.screenshot(path=V+f'j-toits{n}.png');g='toits'
     elif p.locator('.facade').count():
         g='ombres';p.evaluate("""()=>{const{etat,F,api}=Arcade.test;window.__b=setInterval(()=>{if(api.m.fini||!document.querySelector('.facade'))return clearInterval(window.__b);const i=etat.findIndex(e=>e&&e.l===api.m.lettre);if(i>=0)F[i].dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))},500)}""");p.wait_for_timeout(1500);p.screenshot(path=V+f'j-ombres{n}.png')
     else:
         g='coffre';p.wait_for_timeout(300);p.screenshot(path=V+f'j-coffre{n}.png');p.evaluate("""()=>{const t=Arcade.test;window.__b=setInterval(()=>{if(t.api.m.fini)return clearInterval(window.__b);if(t.lettre===t.api.m.lettre)t.stop()},16)}""")
     import time;t0=time.time()
-    while p.locator('.arcade').count() and time.time()-t0<120:p.wait_for_timeout(200)
-    print('   ',g,'fini en',round(time.time()-t0),'s, fautes',p.evaluate("Arcade.test.api.m.fautes"));assert not p.locator('.arcade').count()
+    p.evaluate('window.__moi=Arcade.test')
+    while p.locator('.arcade').count() and not p.locator('.voile').count() and p.evaluate('window.__moi===Arcade.test') and time.time()-t0<120:p.wait_for_timeout(200)
+    print('   ',g,'fini en',round(time.time()-t0),'s, fautes',p.evaluate("window.__moi.api.m.fautes"));assert p.evaluate('window.__moi.api.m.fini')
 def affaire(p,n=''):
     k=0
     while True:
@@ -41,11 +48,12 @@ if __name__=='__main__':
         p.click('[data-a=boutique]');p.wait_for_timeout(150);p.screenshot(path=V+'k2.png');p.evaluate("(()=>{const q=Moteur.profil();q.pieces=900;Donnees.garder('divers',q)})()")
         for a in['melon','rondes','cape','roux']:p.click(f'[data-art={a}]');p.wait_for_timeout(120)
         p.screenshot(path=V+'k3.png');p.click('[data-retour]');p.click('[data-a=musee]');p.wait_for_timeout(100);p.screenshot(path=V+'k4.png');p.click('[data-retour]')
-        for j in['toits','ombres','coffre']:
+        p.evaluate("(()=>{const q=Moteur.profil();q.affaires=5;Donnees.garder('divers',q)})()");p.wait_for_timeout(100);p.evaluate('void Affaires.salle()');p.wait_for_timeout(250)
+        for j in['toits','ombres','coffre','musee','pelote']:
             p.click(f'[data-jeu={j}]')
             for _ in range(3):
                 p.wait_for_timeout(200)
                 if p.locator('[data-suite]:visible').count():p.click('[data-suite]:visible')
                 arcade(p,'-3')
-            p.click('.voile [data-v=non]')
-        p.click('[data-a=retour]');p.wait_for_timeout(300);p.screenshot(path=V+'k5.png');print('voix de secours utilisée :',p.evaluate("window.__sys"))
+            p.wait_for_timeout(200);p.screenshot(path=V+f'fin-{j}.png');p.click('.voile [data-v=non]');p.wait_for_timeout(200)
+        p.wait_for_timeout(3000);p.screenshot(path=V+'k6.png',full_page=True);p.click('[data-a=retour]');p.wait_for_timeout(300);p.screenshot(path=V+'k5.png');print(p.evaluate('JSON.stringify([Affaires.defis(),Moteur.profil().etoiles,Moteur.profil().joues])'));print('voix de secours utilisée :',p.evaluate("window.__sys"))

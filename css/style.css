@@ -128,3 +128,9 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 .mission .jouer-carte{margin-top:4px;font-size:22px;justify-content:flex-start;text-align:left;width:100%}.jouer-carte small{display:block;font-weight:400;font-size:16px}.jouer-carte{display:flex;align-items:center;gap:16px;background:var(--lune)!important;color:#2d2200;border-radius:var(--r);padding:8px 18px!important}.jouer-carte svg{width:58px!important;height:70px!important;flex:none}.jouer-carte small{color:#5d4a08!important}
 .mission .b:not(.p):not(.l):not(.jouer-carte){background:#fff}
 body:has(.jeu .compte) .bandeau.t{top:124px}
+/* défis, étoiles, série */
+.defis{display:grid;gap:10px 14px;grid-template-columns:repeat(3,minmax(0,1fr))}.defis h2{grid-column:1/-1;font-size:22px}.defis>div{background:#ffffff14;border-radius:18px;padding:12px 16px;display:grid;gap:7px;font-size:18px;line-height:1.25;align-content:space-between}.defis small{font-size:15px;color:#cfe6e4}.defis .jauge{height:10px;border-radius:9px;background:#00000040;overflow:hidden}.defis .jauge i{display:block;height:100%;background:var(--lune);border-radius:9px}.defis .fini{background:#2f7a68}.defis .fini .jauge i{background:#7fe0ae}
+@media(max-width:640px){.defis{grid-template-columns:1fr}}
+.etoiles{font-size:24px;line-height:1;letter-spacing:2px}.etoiles i{font-style:normal;color:#ffffff40}.etoiles i.on{color:var(--lune)}.grandes .etoiles{font-size:52px}.grandes .etoiles i{color:#d5dedd}.grandes .etoiles i.on{color:#e8a800}.cases small.neuf{color:var(--lune);font-weight:700}
+.serie{background:#ffffff1c;border-radius:99px;padding:8px 14px;font-size:17px;white-space:nowrap}.serie.fort{background:var(--lune);color:#2d2200;font-weight:700}.serie[hidden]{display:none}
+@media(max-width:700px){.serie{position:absolute;right:12px;top:66px;z-index:2;font-size:15px;padding:5px 12px}}

@@ -43,7 +43,7 @@ const Donnees = (() => {
   const tous = t => [...mem[t].values()], un = (t, i) => mem[t].get(i);
 
   /* ---- sauvegarde dans un fichier ---- */
-  const PRIVES = new Set(['brouillonFiche', 'brouillonDictee', 'affaire']);
+  const PRIVES = new Set(['brouillonFiche', 'brouillonDictee', 'affaire', 'lectures']);
   function exporter() {
     const contenu = {}; for (const t of TABLES) contenu[t] = tous(t).filter(o => !(t === 'divers' && PRIVES.has(o.id)));
     return { format: BASE, version: FORMAT, jeu: self.VERSION, date: new Date().toISOString(), contenu };

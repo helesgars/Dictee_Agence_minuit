@@ -28,7 +28,7 @@ const Parent = (() => {
   }
   function cadre(corps) {
     ecran(`<div class="page"><header><button class="rond" data-sortir aria-label="Retour au jeu">${ic('retour')}</button><h1>Espace parent</h1></header><nav class="onglets">${Object.entries(ONGLETS).map(([k, v]) => `<button data-o="${k}" class="${k === onglet ? 'on' : ''}" ${k === onglet ? 'aria-current="page"' : ''}>${v}</button>`).join('')}</nav><main>${corps}</main></div>`);
-    App().onkeydown = null; App().onclick = e => { const o = e.target.closest('[data-o]'); if (o) return aller(o.dataset.o); if (e.target.closest('[data-sortir]')) { ouvert = false; OCR.finir(); Jeu.accueil(); } };
+    App().onkeydown = null; App().onclick = e => { const o = e.target.closest('[data-o]'); if (o) return aller(o.dataset.o); if (e.target.closest('[data-sortir]')) { ouvert = false; Rapport.oublierPhoto(); OCR.finir(); Jeu.accueil(); } };
     $('.onglets .on').scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   const sur = f => { const b = App().onclick; App().onclick = e => { b(e); f(e); }; };
@@ -54,9 +54,10 @@ const Parent = (() => {
   let ph = null;
   function ajouter() {
     const b = Donnees.un('divers', 'brouillonFiche');
-    cadre(`${b ? `<div class="alerte rang"><span style="flex:1 1 240px">Une fiche est en attente de validation (${b.fiche.entrees.length} mots).</span><button class="b p petit" data-rep>Reprendre</button><button class="b petit" data-jeter>Abandonner</button></div>` : ''}<div class="bloc"><h2>Ajouter la dictée de la semaine</h2><p>Prends la fiche en photo, bien à plat, avec tout le tableau visible. La photo est lue sur la tablette : elle n'est ni envoyée, ni gardée.</p><div class="rang"><label class="b p g">${ic('photo')}Prendre une photo<input type="file" accept="image/*" capture="environment" hidden data-f></label><label class="b g">Choisir une image<input type="file" accept="image/*" hidden data-f></label></div><p class="note">Pas de photo sous la main ?</p><div class="rang"><button class="b petit" data-main>${ic('plume')}Saisir les mots à la main</button></div></div>`);
+    cadre(`${b ? `<div class="alerte rang"><span style="flex:1 1 240px">Une fiche est en attente de validation (${b.fiche.entrees.length} mots).</span><button class="b p petit" data-rep>Reprendre</button><button class="b petit" data-jeter>Abandonner</button></div>` : ''}<div class="bloc"><h2>Ajouter la dictée de la semaine</h2><p>Prends la fiche en photo, bien à plat, avec tout le tableau visible. La photo est lue sur la tablette : elle n'est ni envoyée, ni gardée.</p><div class="rang"><label class="b p g">${ic('photo')}Prendre une photo<input type="file" accept="image/*" capture="environment" hidden data-f></label><label class="b g">Choisir une image<input type="file" accept="image/*" hidden data-f></label></div><p class="note">Pas de photo sous la main ?</p><div class="rang"><button class="b petit" data-main>${ic('plume')}Saisir les mots à la main</button></div></div>${Rapport.liste().length ? `<div class="bloc"><h2>Une photo mal lue ?</h2><p>Choisis la lecture concernée pour préparer un rapport à copier.</p><div class="liste">${Rapport.liste().map(l => `<button class="lig" style="text-align:left" data-lec="${l.id}"><span class="nom">${new Date(l.date).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span><span class="note">${l.erreur ? 'Lecture interrompue' : `${pl(l.lu.length, 'mot lu', 'mots lus')}${l.ecarts ? `, ${pl(Rapport.nombre(l.ecarts), 'correction')}` : ''}`}</span></button>`).join('')}</div></div>` : ''}`);
     $$('[data-f]').forEach(i => i.onchange = () => i.files[0] && recevoir(i.files[0]));
     sur(async e => {
+      const lec = e.target.closest('[data-lec]'); if (lec) return rapport(lec.dataset.lec, ajouter);
       if (e.target.closest('[data-main]')) validation({ numero: '', theme: '', dateControle: Jour.prochainLundi(), entrees: [] });
       if (e.target.closest('[data-rep]')) validation(b.fiche);
       if (e.target.closest('[data-jeter]')) { await Donnees.oublier('divers', 'brouillonFiche'); ajouter(); }
@@ -65,11 +66,11 @@ const Parent = (() => {
   }
   const attente = (t, n = '') => { cadre(`<div class="bloc" style="justify-items:center;text-align:center;padding:50px 20px">${Dessins.portrait()}<h2>${t}</h2><p class="note" id="att">${n}</p><div class="xp" style="background:var(--menthe);width:min(420px,100%)"><i id="jauge" style="width:4%;background:var(--corail)"></i></div></div>`); return p => { const j = $('#jauge'); if (j) j.style.width = 4 + p * 96 + '%'; }; };
   const souffle = () => new Promise(r => setTimeout(r, 40));
-  const echec = (e, quoi) => { console.error(e); cadre(`<div class="bloc"><h2>${quoi}</h2><p>${ech(e.message || e)}</p><div class="rang"><button class="b p" data-o="ajouter">Réessayer</button></div></div>`); };
+  const echec = (e, quoi, id) => { console.error(e); cadre(`<div class="bloc"><h2>${quoi}</h2><p>${ech(e.message || e)}</p><div class="rang"><button class="b p" data-o="ajouter">Réessayer</button>${id ? '<button class="b" data-rap>Préparer un rapport</button>' : ''}</div></div>`); sur(x => { if (x.target.closest('[data-rap]')) rapport(id); }); };
   async function recevoir(f) {
     attente('Je regarde la photo…', 'Je cherche dans quel sens la lire.'); await souffle();
-    try { ph = { c: await OCR.charger(f), q: null }; } catch (e) { return echec(new Error('Le format de cette image n\'est pas reconnu. Essaie une photo JPEG ou PNG.'), 'Je n\'arrive pas à ouvrir cette image'); }
-    try { await Lexique.tout(); ph.c = OCR.tourner(ph.c, await OCR.orientation(ph.c)); } catch (e) { console.warn('orientation', e); }
+    Rapport.oublierPhoto(); try { ph = { c: await OCR.charger(f), q: null, manuel: 0 }; ph.taille = ph.c.origine; } catch (e) { return echec(new Error('Le format de cette image n\'est pas reconnu. Essaie une photo JPEG ou PNG.'), 'Je n\'arrive pas à ouvrir cette image'); }
+    const t0 = performance.now(); try { await Lexique.tout(); ph.sens = await OCR.orientation(ph.c); ph.c = OCR.tourner(ph.c, ph.sens); } catch (e) { console.warn('orientation', e); } ph.msSens = performance.now() - t0;
     cadrage();
   }
   function cadrage() {
@@ -87,33 +88,36 @@ const Parent = (() => {
     zone.onpointerdown = ev => { const p = pos(ev); let m = 1e9; q.forEach((c, i) => { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d < m) { m = d; pris = i; } }); if (m * e > 90) { pris = -1; return; } dec = { x: q[pris].x - p.x, y: q[pris].y - p.y }; zone.setPointerCapture(ev.pointerId); dessine(); };
     zone.onpointermove = ev => { if (pris < 0) return; const p = pos(ev); q[pris].x = Math.max(0, Math.min(src.width, p.x + dec.x)); q[pris].y = Math.max(0, Math.min(src.height, p.y + dec.y)); dessine(); };
     zone.onpointerup = zone.onpointercancel = () => { pris = -1; dessine(); }; dessine();
-    sur(e2 => { if (e2.target.closest('[data-tour]')) { ph.c = OCR.tourner(ph.c, 1); ph.q = null; cadrage(); } if (e2.target.closest('[data-lire]')) lecture(); });
+    sur(e2 => { if (e2.target.closest('[data-tour]')) { ph.c = OCR.tourner(ph.c, 1); ph.manuel++; ph.q = null; cadrage(); } if (e2.target.closest('[data-lire]')) lecture(); });
   }
   async function lecture() {
     const p = attente('Je lis les mots…', 'Quelques secondes, tout se passe dans la tablette.'); await souffle();
-    try {
-      const T = OCR.redresser(ph.c, ph.q), r = await OCR.lire(T, p), ent = Fiche.analyser(r.lignes), conf = new Map();
+    const t0 = performance.now(), ici = ph; try {
+      const T = OCR.redresser(ph.c, OCR.ajuster(ph.c, ph.q)), r = await OCR.lire(T, p), ent = Fiche.analyser(r.lignes), conf = new Map();
       for (const l of r.lignes) for (const m of l.mots) { const t = m.t.toLowerCase().replace(/[^a-zà-ÿœ]/g, ''); if (t) conf.set(t, Math.min(conf.get(t) ?? 100, m.c)); }
-      const image = OCR.reduire(T, 1300).toDataURL('image/jpeg', .8); ph = null;
-      validation({ numero: '', theme: '', dateControle: Jour.prochainLundi(), entrees: ent.map(e => ({ cat: e.cat, texte: Fiche.texte(e), faible: e.formes.some(f => (conf.get(f.mot.toLowerCase().replace(/[^a-zà-ÿœ]/g, '')) ?? 100) < 60) })) }, image);
-    } catch (e) { echec(e, 'La lecture n\'a pas abouti'); }
+      const image = OCR.reduire(T, 1300).toDataURL('image/jpeg', .8);
+      const lus = ent.map(e => ({ cat: e.cat, texte: Fiche.texte(e), lu: Fiche.texte(e), luCat: e.cat, faible: e.coupe || e.formes.some(f => (conf.get(f.mot.toLowerCase().replace(/[^a-zà-ÿœ]/g, '')) ?? 100) < 60) }));
+      const lecture = await Rapport.lue(ici, r, lus, [ici.msSens, performance.now() - t0]); ph = null;
+      validation({ numero: '', theme: '', dateControle: Jour.prochainLundi(), lecture, entrees: lus }, image);
+    } catch (e) { const id = await Rapport.lue(ici, null, null, [ici.msSens, performance.now() - t0], e).catch(() => null); echec(e, 'La lecture n\'a pas abouti', id); }
   }
 
   /* ---- validation : rien n'entre dans le jeu sans elle ---- */
   async function validation(f, image) {
     onglet = f.id ? 'dictees' : 'ajouter'; attente('Je compare avec le dictionnaire…'); await Lexique.tout().catch(() => {});
     cadre(`<div class="bloc"><h2>${f.id ? 'Modifier la dictée' : 'Vérifie les mots'}</h2><div class="grille"><label class="champ">Numéro de la dictée<input name="numero" inputmode="numeric" value="${ech(f.numero)}" autocomplete="off"></label><label class="champ">Thème<input name="theme" value="${ech(f.theme)}" autocomplete="off"></label><label class="champ">Date du contrôle (facultatif)<input name="dateControle" type="date" value="${ech(f.dateControle || '')}"></label></div><label class="rang" style="font-size:17px"><input type="checkbox" name="ancienne" style="width:26px;height:26px" ${f.ancienne ? 'checked' : ''}>Dictée déjà faite à l'école : aller directement aux révisions</label></div>
-      <div class="${image ? 'val' : ''}">${image ? `<div class="im"><img src="${image}" alt="Photo du tableau"></div>` : ''}<div style="display:grid;gap:16px" id="cats"></div></div><div id="bilan"></div><div class="rang"><button class="b p g" data-ok>${ic('ok')}Valider la dictée</button><button class="b" data-annule>Annuler</button></div>`);
+      <div class="${image ? 'val' : ''}">${image ? `<div class="im"><img src="${image}" alt="Photo du tableau"></div>` : ''}<div style="display:grid;gap:16px" id="cats"></div></div><div id="bilan"></div><div class="rang"><button class="b p g" data-ok>${ic('ok')}Valider la dictée</button><button class="b" data-annule>Annuler</button>${f.lecture ? '<button class="b s" data-rap>La photo a été mal lue ?</button>' : ''}</div>`);
     const cats = $('#cats');
-    const ligne = x => `<div class="ent" data-id="${ech(x.id || '')}" ${x.faible ? 'data-faible' : ''}><input class="c" value="${ech(x.texte)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Mot"><select class="c" aria-label="Catégorie">${Object.entries({ nom: 'Nom', verbe: 'Verbe', adjectif: 'Adjectif', invariable: 'Invariable' }).map(([k, v]) => `<option value="${k}" ${k === x.cat ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="rond" style="background:var(--menthe);color:var(--encre);width:46px;height:46px" data-del aria-label="Supprimer">${ic('poubelle')}</button><div class="prop" hidden></div></div>`;
+    const ligne = x => `<div class="ent" data-id="${ech(x.id || '')}" data-lu="${ech(x.lu || '')}" data-lucat="${ech(x.luCat || '')}" ${x.faible ? 'data-faible' : ''}><input class="c" value="${ech(x.texte)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Mot"><select class="c" aria-label="Catégorie">${Object.entries({ nom: 'Nom', verbe: 'Verbe', adjectif: 'Adjectif', invariable: 'Invariable' }).map(([k, v]) => `<option value="${k}" ${k === x.cat ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="rond" style="background:var(--menthe);color:var(--encre);width:46px;height:46px" data-del aria-label="Supprimer">${ic('poubelle')}</button><div class="prop" hidden></div></div>`;
     cats.innerHTML = Object.entries(M.CATS).map(([k, n]) => `<div class="bloc" data-cat="${k}"><h3>${n} (<span class="nb"></span>)</h3><div class="ents" style="display:grid;gap:6px">${f.entrees.filter(e => e.cat === k).map(ligne).join('')}</div><div><button class="b petit" data-plus="${k}">${ic('plus')}Ajouter</button></div></div>`).join('');
-    const lire = () => ({ id: f.id, numero: $('[name=numero]').value, theme: $('[name=theme]').value, dateControle: $('[name=dateControle]').value || null, ancienne: $('[name=ancienne]').checked, entrees: $$('.ent').map(l => ({ id: l.dataset.id || undefined, texte: $('input', l).value.trim(), cat: $('select', l).value })) });
+    const lire = () => ({ id: f.id, lecture: f.lecture, numero: $('[name=numero]').value, theme: $('[name=theme]').value, dateControle: $('[name=dateControle]').value || null, ancienne: $('[name=ancienne]').checked, entrees: $$('.ent').map(l => ({ id: l.dataset.id || undefined, lu: l.dataset.lu || undefined, luCat: l.dataset.lucat || undefined, texte: $('input', l).value.trim(), cat: $('select', l).value })) });
     let minuteur; const brouillon = () => { clearTimeout(minuteur); minuteur = setTimeout(() => { if (!f.id && $('#cats')) Donnees.garder('divers', { id: 'brouillonFiche', fiche: lire() }); }, 400); };
     function verifier(l) {
       const t = $('input', l).value.trim(), e = t && Fiche.entree(t), p = $('.prop', l), pb = [];
       if (e) for (const x of e.formes) { const cle = x.mot; if (Biblio.fiche(cle) || Lexique.connu(cle)) continue; const parts = cle.split(/[ '-]/).filter(Boolean); if (parts.length > 1 && parts.every(m => m.length < 3 || Lexique.connu(m))) continue; pb.push(x); }
-      const faible = l.hasAttribute('data-faible'); l.classList.toggle('doute', !t || pb.length > 0 || faible); p.hidden = !(pb.length || faible);
-      if (pb.length) p.innerHTML = pb.map(x => { const pr = Lexique.proches(x.mot); return `<span>« ${ech(x.mot)} » n'est pas dans le dictionnaire.${pr.length ? ' Peut-être :' : ''}</span>${pr.map(m => `<button class="b petit" data-de="${ech(x.mot)}" data-par="${ech(m)}">${ech(m)}</button>`).join('')}<button class="b s petit" data-garde>C'est correct</button>`; }).join(''); else if (faible) p.innerHTML = '<span>Lecture incertaine : compare avec la photo.</span><button class="b s petit" data-garde>C\'est correct</button>';
+      const faible = l.hasAttribute('data-faible'), ac = e && l.dataset.lu === t ? e.formes.find(x => /[îû]/.test(x.mot) && !/^(m[uû]r|s[uû]r|d[uû]|je[uû]ne|cr[uû])$/.test(x.mot) && Lexique.jumelles(x.mot).length) : null;
+      l.classList.toggle('doute', !t || pb.length > 0 || faible || !!ac); p.hidden = !(pb.length || faible || ac);
+      if (pb.length) p.innerHTML = pb.map(x => { const pr = Lexique.proches(x.mot); return `<span>« ${ech(x.mot)} » n'est pas dans le dictionnaire.${pr.length ? ' Peut-être :' : ''}</span>${pr.map(m => `<button class="b petit" data-de="${ech(x.mot)}" data-par="${ech(m)}">${ech(m)}</button>`).join('')}<button class="b s petit" data-garde>C'est correct</button>`; }).join(''); else if (ac) p.innerHTML = `<span>Y a-t-il vraiment un accent sur la fiche ?</span><button class="b petit" data-de="${ech(ac.mot)}" data-par="${ech(ac.mot.replace(/î/g, 'i').replace(/û/g, 'u'))}">${ech(ac.mot.replace(/î/g, 'i').replace(/û/g, 'u'))}</button><button class="b s petit" data-garde>Oui, ${ech(ac.mot)}</button>`; else if (faible) p.innerHTML = '<span>Lecture incertaine : compare avec la photo.</span><button class="b s petit" data-garde>C\'est correct</button>';
     }
     function compte() { $$('[data-cat]').forEach(b => { $('.nb', b).textContent = $$('.ent', b).length; }); const d = $$('.ent.doute').length, n = $$('.ent').length; $('#bilan').innerHTML = `<div class="alerte ${d ? '' : 'bien'}">${n} mots. ${d ? `${d} à vérifier, en jaune.` : 'Tous sont reconnus. Compare quand même avec la fiche avant de valider.'}</div>`; }
     $$('.ent').forEach(verifier); compte(); brouillon();
@@ -125,13 +129,31 @@ const Parent = (() => {
       const p = e.target.closest('[data-plus]'); if (p) { const z = $('.ents', p.closest('.bloc')); z.insertAdjacentHTML('beforeend', ligne({ texte: '', cat: p.dataset.plus })); $('input', z.lastElementChild).focus(); compte(); }
       const r = e.target.closest('[data-par]'); if (r) { const i = $('input', l); i.value = i.value.replace(r.dataset.de, r.dataset.par); l.removeAttribute('data-faible'); verifier(l); compte(); brouillon(); }
       if (e.target.closest('[data-garde]')) { l.removeAttribute('data-faible'); l.classList.remove('doute'); $('.prop', l).hidden = true; compte(); }
+      if (e.target.closest('[data-rap]')) { clearTimeout(minuteur); const v = lire(); await Donnees.garder('divers', { id: 'brouillonFiche', fiche: v }); await Rapport.conclure(f.lecture, v.entrees); return rapport(f.lecture, () => validation(v, image)); }
       if (e.target.closest('[data-annule]')) { clearTimeout(minuteur); if (!f.id) { const r2 = await fenetre('<h2>Abandonner cette fiche ?</h2>', [['Continuer la vérification', 'non', 'p'], ['Abandonner', 'oui']]); if (r2.v !== 'oui') return; await Donnees.oublier('divers', 'brouillonFiche'); } dictees2(); }
       if (e.target.closest('[data-ok]')) {
         const v = lire(), ent = v.entrees.filter(x => x.texte).map(x => ({ ...Fiche.entree(x.texte, x.cat), id: x.id })); if (!ent.length) return bandeau('Il faut au moins un mot.');
         if (!v.numero && !v.theme) { $('[name=numero]').focus(); return bandeau('Indique le numéro ou le thème de la dictée.'); }
         const meme = !f.id && v.numero && M.dictees().find(d => d.numero === v.numero.trim()); if (meme) { const r3 = await fenetre(`<h2>La dictée ${ech(v.numero)} existe déjà</h2><p>${ech(meme.theme)}. Que veux-tu faire ?</p>`, [['La remplacer', 'rempl', 'p'], ['En ajouter une autre', 'autre'], ['Revenir', 'non']]); if (r3.v === 'non') return; if (r3.v === 'rempl') v.id = meme.id; }
         clearTimeout(minuteur); const d = await M.enregistrerDictee({ ...v, entrees: ent }); await Donnees.oublier('divers', 'brouillonFiche'); bandeau(`Dictée ${d.numero} enregistrée : ${d.entrees.length} mots.`); dictees2();
+        const rl = f.lecture && await Rapport.conclure(f.lecture, v.entrees), nb = rl ? Rapport.nombre(rl.ecarts) : 0;
+        if (nb) { const q = await fenetre(`<h2>Aider à améliorer la lecture ?</h2><p>Tu as fait <b>${pl(nb, 'correction')}</b> sur cette photo. Le jeu peut préparer un rapport à copier, pour que ce soit mieux la prochaine fois.</p>`, [['Préparer le rapport', 'oui', 'p'], ['Non merci', 'non']]); if (q.v === 'oui') return rapport(f.lecture); } if (f.lecture) Rapport.oublierPhoto();
       }
+    });
+  }
+  /* ---- rapport de lecture ---- */
+  function rapport(id, retour) {
+    const l = Rapport.lecture(id); if (!l) return ajouter(); onglet = 'ajouter'; const av = Rapport.aPhoto(id);
+    cadre(`<div class="bloc"><h2>Rapport de lecture</h2><p>Copie ce rapport et colle-le dans ta conversation avec Claude, avec la photo si tu peux : c'est elle qui aide le plus. Rien n'est envoyé automatiquement.</p>
+      <label class="champ">Qu'est-ce qui n'allait pas ? (facultatif)<textarea id="rq" rows="2" placeholder="Par exemple : une ligne entière a été oubliée"></textarea></label>
+      <div class="rang"><button class="b p g" data-cop>1. Copier le rapport</button>${av ? `<button class="b g" data-img>${ic('photo')}2. Enregistrer la photo</button>` : ''}<button class="b" data-ret>${retour ? 'Retour' : 'Terminer'}</button></div>
+      <p class="note">${av ? 'La photo s\'enregistre dans les téléchargements de la tablette. Vérifie qu\'on n\'y voit ni nom ni visage avant de la partager.' : 'La photo n\'est plus en mémoire, car le jeu ne la garde jamais. Si tu l\'as encore dans ta galerie, joins-la.'}</p>
+      <pre id="rt" style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 monospace;background:var(--menthe);border-radius:14px;padding:14px;user-select:text;-webkit-user-select:text;max-height:44vh;overflow:auto"></pre></div>`);
+    const maj = () => { $('#rt').textContent = Rapport.texte(l, $('#rq').value); }; maj(); $('#rq').oninput = maj;
+    sur(async e => {
+      if (e.target.closest('[data-cop]')) bandeau(await Rapport.copier($('#rt').textContent) ? 'Rapport copié. Tu peux le coller dans la conversation.' : 'La copie est bloquée ici : appuie longuement sur le texte pour le sélectionner.');
+      if (e.target.closest('[data-img]')) { try { if (await Fichiers.enregistrer(`photo-lecture-${l.date.slice(0, 10)}.jpg`, await Rapport.image(), 'image/jpeg') !== false) bandeau('Photo enregistrée dans les téléchargements.'); } catch (x) { console.warn(x); bandeau('La photo n\'a pas pu être enregistrée.'); } }
+      if (e.target.closest('[data-ret]')) { if (retour) return retour(); Rapport.oublierPhoto(); dictees2(); }
     });
   }
   const dictees2 = () => { onglet = 'dictees'; dictees(); };

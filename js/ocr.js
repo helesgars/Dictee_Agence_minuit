@@ -36,7 +36,7 @@ const OCR = (() => {
     try {
       const img = new Image(); img.src = url; await img.decode();
       const e = Math.min(1, 4096 / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = toile(img.naturalWidth * e, img.naturalHeight * e);
+      const c = toile(img.naturalWidth * e, img.naturalHeight * e); c.origine = [img.naturalWidth, img.naturalHeight];
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       return c;
     } finally { URL.revokeObjectURL(url); }
@@ -139,6 +139,26 @@ const OCR = (() => {
     g.putImageData(im, 0, 0); return o;
   }
 
+  /** Pente des lignes de texte dans une tranche horizontale (0 = parfaitement droit), ou null. */
+  function pente(g, w, y0, y1) {
+    const X = [], Y = []; for (let y = y0; y < y1; y++) for (let x = Math.round(w * .24); x < w * .97; x++) if (g[y * w + x] < 110) { X.push(x); Y.push(y - y0); }
+    if (X.length < 250) return null; const m = Math.ceil(w * .08), n = y1 - y0 + 2 * m; let mieux = 0, note = -1, plat = 0;
+    for (let i = -28; i <= 28; i++) { const s = i * .0025, H = new Float32Array(n + 2); for (let k = 0; k < X.length; k++) H[Math.round(Y[k] - s * (X[k] - w / 2)) + m]++; let v = 0; for (let k = 1; k < n; k++) v += (H[k] - H[k - 1]) ** 2; if (!i) plat = v; if (v > note) { note = v; mieux = s; } }
+    return note > plat * 1.04 ? mieux : 0;
+  }
+  /** Corrige un cadre posé approximativement : suit la pente réelle des lignes et ajoute une petite marge. */
+  function ajuster(c, q) {
+    const p = nettoyer(redresser(c, q, 1000)), w = p.width, h = p.height, g = gris(p), pts = [], N = h > 260 ? 4 : 2;
+    for (let k = 0; k < N; k++) { const s = pente(g, w, Math.round(h * k / N), Math.round(h * (k + 1) / N)); if (s !== null) pts.push([(k + .5) / N, s]); }
+    let a = 0, b = 0;                                   // pente(y) = a + b·y, ajustée sur les tranches lisibles
+    if (pts.length) { const mx = pts.reduce((t, x) => t + x[0], 0) / pts.length, my = pts.reduce((t, x) => t + x[1], 0) / pts.length, v = pts.reduce((t, x) => t + (x[0] - mx) ** 2, 0); b = v > .02 ? pts.reduce((t, x) => t + (x[0] - mx) * (x[1] - my), 0) / v : 0; b = Math.max(-.05, Math.min(.05, b)); a = my - b * mx; }
+    // passage du cadre (0 à 1) aux points de la photo
+    const [p0, p1, p2, p3] = q, dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, sx = p0.x - p1.x + p2.x - p3.x, sy = p0.y - p1.y + p2.y - p3.y, det = dx1 * dy2 - dx2 * dy1, u = (sx * dy2 - dx2 * sy) / det, v = (dx1 * sy - sx * dy1) / det;
+    const vers = (X, Y) => { const z = u * X + v * Y + 1; return { x: ((p1.x - p0.x + u * p1.x) * X + (p3.x - p0.x + v * p3.x) * Y + p0.x) / z, y: ((p1.y - p0.y + u * p1.y) * X + (p3.y - p0.y + v * p3.y) * Y + p0.y) / z }; };
+    const r = w / h, M = .025, dec = (y, x) => y + (a + b * y) * (x - .5) * r;
+    return [vers(-M, dec(-M, -M)), vers(1 + M, dec(-M, 1 + M)), vers(1 + M, dec(1 + M, 1 + M)), vers(-M, dec(1 + M, -M))];
+  }
+
   const mediane = t => { const s = Array.from(t).sort((a, b) => a - b); return s[s.length >> 1]; };
 
   /** Repère la colonne grise et ses cases : renvoie x de séparation (0 à 1) et les bandes horizontales. */
@@ -151,18 +171,23 @@ const OCR = (() => {
       const av = mediane(col.slice(x - k, x)), ap = mediane(col.slice(x + 1, x + 1 + k)), s = (ap - av) / ap;
       if (s > saut) { saut = s; sep = x; }
     }
-    if (saut < .06) return { sep: 0, bandes: [] };
+    if (saut < .06) return { sep: 0, bandes: [], haut: 0, bas: 1 };
     // interstices blancs entre les cases grises
     const L = new Float32Array(h), x0 = Math.round(sep * .12), x1 = Math.round(sep * .9);
     for (let y = 0; y < h; y++) { const t = []; for (let x = x0; x < x1; x += 2) t.push(g[y * w + x]); L[y] = mediane(t); }
+    // haut et bas du tableau : là où la colonne est grise à côté du papier blanc. Le titre au-dessus est ainsi écarté.
+    const seuil = 1 - saut * .5, gr = new Uint8Array(h), d0 = Math.min(w - 2, sep + Math.round(w * .03)), d1 = Math.round(w * .97);
+    for (let y = 0; y < h; y++) { const t = []; for (let x = d0; x < d1; x += 5) t.push(g[y * w + x]); t.sort((a, b) => a - b); gr[y] = L[y] < t[t.length * .7 | 0] * seuil ? 1 : 0; }
+    const n = Math.max(5, Math.round(h * .035)), plein = y => { let k = 0; for (let i = 0; i < n; i++) k += gr[y + i] || 0; return k >= n * .8; };
+    let haut = 0, bas = h; for (let y = 0; y < h * .5; y++) if (gr[y] && plein(y)) { haut = y; break; } for (let y = h - 1; y > h * .5; y--) if (gr[y] && plein(y - n + 1)) { bas = y + 1; break; }
     const coupes = []; const r = Math.max(6, Math.round(h * .04));
-    for (let y = Math.round(h * .06); y < h * .96; y++) {
+    for (let y = haut + Math.round((bas - haut) * .06); y < haut + (bas - haut) * .96; y++) {
       const v = Math.max(L[y - 1], L[y]), loc = mediane(L.slice(Math.max(0, y - r), Math.min(h, y + r)));
       if (v > loc * 1.07) { if (coupes.length && y - coupes.at(-1).fin < h * .03) coupes.at(-1).fin = y; else coupes.push({ deb: y, fin: y }); }
     }
-    const bords = [0, ...coupes.map(c => (c.deb + c.fin) / 2 / h), 1], bandes = [];
+    const bords = [haut / h, ...coupes.map(c => (c.deb + c.fin) / 2 / h), bas / h], bandes = [];
     for (let i = 1; i < bords.length; i++) if (bords[i] - bords[i - 1] > .06) bandes.push([bords[i - 1], bords[i]]);
-    return { sep: sep / w, bandes };
+    return { sep: sep / w, bandes, haut: haut / h, bas: bas / h };
   }
 
   function decoupe(c, x0, y0, x1, y1) { const d = toile(x1 - x0, y1 - y0); d.getContext('2d').drawImage(c, -Math.round(x0), -Math.round(y0)); return d; }
@@ -181,13 +206,13 @@ const OCR = (() => {
   async function lire(tableau, progres = () => {}) {
     suivi = progres; const m = await pret(), s = structure(tableau), W = tableau.width, H = tableau.height;
     const net = nettoyer(tableau), x0 = s.sep ? s.sep * W + W * .006 : 0;
-    const zone = sansTraits(decoupe(net, x0, 0, W, H));
+    const y0 = Math.max(0, (s.haut - .006) * H), y1 = Math.min(H, (s.bas + .006) * H), zone = sansTraits(decoupe(net, x0, y0, W, y1));
     // marge blanche : Tesseract lit mieux les bords
     const page = toile(zone.width + 80, zone.height + 80), g = page.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, page.width, page.height); g.drawImage(zone, 40, 40);
     await m.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '0', user_defined_dpi: '300' });
     const r = await m.recognize(page, {}, { text: true, blocks: true });
     const lignes = (r.data.blocks || []).flatMap(b => b.paragraphs.flatMap(p => p.lines)).map(l => ({
-      texte: l.text.trim(), y: ((l.bbox.y0 + l.bbox.y1) / 2 - 40) / H, confiance: l.confidence,
+      texte: l.text.trim(), y: ((l.bbox.y0 + l.bbox.y1) / 2 - 40 + y0) / H, confiance: l.confidence,
       mots: l.words.map(k => ({ t: k.text, c: k.confidence }))
     }));
     let noms = [];
@@ -198,12 +223,12 @@ const OCR = (() => {
         noms.push(/inv|mots/.test(t) ? 'invariable' : /verb/.test(t) ? 'verbe' : /adj/.test(t) ? 'adjectif' : /nom/.test(t) ? 'nom' : null);
       }
     }
-    for (const l of lignes) { const i = s.bandes.findIndex(([a, b]) => l.y >= a && l.y < b); l.cat = i >= 0 ? noms[i] || null : null; }
+    for (const l of lignes) { const i = s.bandes.findIndex(([a, b], k) => l.y >= (k ? a : 0) && l.y < (k === s.bandes.length - 1 ? 1.1 : b)); l.cat = i >= 0 ? noms[i] || null : null; }
     return { lignes, structure: s, image: page };
   }
 
   async function finir() { if (moteur) { await moteur.terminate(); moteur = null; enCours = null; } }
-  return { pret, charger, tourner, reduire, nettoyer, orientation, redresser, structure, lire, finir };
+  return { pret, charger, tourner, reduire, nettoyer, orientation, redresser, ajuster, structure, lire, finir };
 })();
 
 /* Transforme les lignes lues en entrées : article, mot, formes, catégorie. */
@@ -215,7 +240,7 @@ const Fiche = (() => {
     if ((m = ARTICLES.exec(t))) return { article: m[1].toLowerCase(), mot: m[2] };
     return { article: '', mot: t };
   }
-  const propre = t => t.replace(/([a-zà-ÿœ])\/\/(?=[a-zà-ÿœ])/gi, '$1ll').replace(/[’‘`´]/g, "'").replace(/[|\[\]{}_~«»"“”*•=<>\\]/g, ' ').replace(/(^|\s)[-–—.:;]+(?=\s|$)/g, ' ')
+  const propre = t => t.replace(/\/\s?[lI|](?=des\s)/g, '/').replace(/(^|[\s,;])(?:[iIl1|]\s?\/{1,2}|\/{1,3})\s?(?!(?:une?|les?|la|des)\s)(?=[a-zà-ÿœ])/g, (m, a, i, s) => a + (s[i + m.length] === 'l' ? 'il' : 'ill')).replace(/([a-zà-ÿœ])\/\/(?=[a-zà-ÿœ])/gi, '$1ll').replace(/[’‘`´]/g, "'").replace(/[|\[\]{}_~«»"“”*•=<>\\]/g, ' ').replace(/(^|\s)[-–—.:;]+(?=\s|$)/g, ' ')
     .replace(/'\s+/g, "'").replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ').trim();
   function entree(texte, cat = null) {
     const formes = texte.split('/').map(f => separer(f.trim())).filter(f => f.mot);
@@ -234,7 +259,9 @@ const Fiche = (() => {
     for (const b of blocs) for (const brut of propre(b.texte).split(/[,;]/)) {
       const t = brut.replace(/^[\s.\-–—'/]+|[\s.\-–—'/:]+$/g, '').replace(/\s+/g, ' ');
       if (t.replace(/[^a-zà-ÿœ]/gi, '').length < 2) continue;
-      const e = entree(t, b.cat); if (e) sorties.push(e);
+      // virgule non lue : « le seigneur le maitre » contient en fait deux noms
+      const morceaux = b.cat === 'nom' || !b.cat ? t.split(/\s+(?=(?:une?|les?|la|des)\s+\S|l'\S)/i) : [t];
+      for (const m of morceaux) { if (m.replace(/[^a-zà-ÿœ]/gi, '').length < 2) continue; const e = entree(m.replace(/[\s.\-–—:]+$/, ''), b.cat); if (e) { if (morceaux.length > 1) e.coupe = true; sorties.push(e); } }
     }
     return sorties;
   }

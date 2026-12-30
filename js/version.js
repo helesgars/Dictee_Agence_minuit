@@ -1,2 +1,2 @@
 /* Numéro de version unique, lu par le jeu et par le mode hors ligne. */
-self.VERSION = '0.2.1';
+self.VERSION = '0.3.0';

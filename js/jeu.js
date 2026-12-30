@@ -38,26 +38,29 @@ const Jeu = (() => {
     Sons.musique(false); Dessins.habiller(M.profil().tenue);
     const pr = M.programme(), d = pr.dictee, ds = M.dictees(), reste = Donnees.un('divers', 'brouillonDictee');
     const q = ds.map(x => ({ id: x.id, titre: `Dictée ${x.numero} : ${x.theme}`, court: `Dictée ${x.numero}`, mots: x.entrees.map(e => M.statut(M.mot(e.motId))), actuel: d && x.id === d.id }));
-    let mission;
+    const toutDunCoup = M.reglages().rythme !== 'etale', nouveaux = d ? d.entrees.filter(e => M.statut(M.mot(e.motId)) === 'nouveau').length : 0; const seances = d ? Donnees.tous('journal').filter(x => x.dictee === d.id) : [], commence = seances.some(x => x.type === 'apprendre'); let mission;
     const quand = d?.dateControle && pr.jours != null ? (Jour.ecart(Jour.de(), d.dateControle) <= 0 ? "C'est le jour de la dictée." : `La dictée est ${Jour.ecart(Jour.de(), d.dateControle) === 1 ? 'demain' : Jour.joli(d.dateControle)}.`) : '';
     if (!ds.length) mission = `<h1>L'agence attend sa première enquête</h1><p class="dit">Demande à un parent d'ajouter la fiche de la semaine.</p>`;
+    else if (toutDunCoup && pr.groupes.length) mission = `<h1>${commence ? `Encore ${pl(nouveaux, 'mot')} à apprendre` : `${pl(nouveaux, 'mot')} à apprendre`}</h1><p class="dit">Enquête ${ech(d.numero)} : ${ech(d.theme)}. ${quand} On passe vite sur les mots que tu sais déjà, et tu peux faire une pause quand tu veux.</p>
+      <div class="rang"><button class="b p g" data-a="tout">${ic('eclair')}${commence ? 'Continuer' : 'Tout apprendre'}</button>${nouveaux > pr.groupes[0].length ? `<button class="b" data-a="apprendre">Seulement ${pl(pr.groupes[0].length, 'mot')}</button>` : ''}</div>`;
     else if (pr.aujourdhui > 0) mission = `<h1>${pr.objectif ? 'Objectif du jour atteint !' : 'Mission du jour'}</h1><p class="dit">${pr.objectif ? 'Tout ce que tu fais maintenant, c\'est en plus.' : 'Une mission suffit pour réussir ta journée.'} Enquête ${ech(d.numero)} : ${ech(d.theme)}. ${quand}</p>
       <div class="rang"><button class="b p g" data-a="apprendre">${ic('loupe')}Apprendre ${pl(pr.groupes[0].length, 'mot')}</button>${pr.aujourdhui > 1 ? `<span>${pr.aujourdhui} petites missions conseillées aujourd'hui</span>` : ''}</div>`;
-    else if (pr.dus.length) mission = `<h1>${pr.objectif ? 'Objectif du jour atteint !' : 'Mission du jour'}</h1><p class="dit">${pl(pr.dus.length, 'mot')} ${pr.dus.length > 1 ? 'attendent' : 'attend'} une petite vérification. ${quand}</p><div class="rang"><button class="b p g" data-a="reviser">${ic('eclair')}Réviser ${pl(Math.min(8, pr.dus.length), 'mot')}</button></div>`;
+    else if (toutDunCoup && commence && !seances.some(x => x.type === 'dictee') && !(d.dateControle && d.dateControle < Jour.de())) mission = `<h1>La fiche est apprise !</h1><p class="dit">Prête à vérifier avec la dictée ? ${quand}</p><div class="rang"><button class="b p g" data-a="dictee">${ic('plume')}Faire la dictée</button></div>`;
+    else if (pr.dus.length) mission = `<h1>${pr.objectif ? 'Objectif du jour atteint !' : 'Mission du jour'}</h1><p class="dit">${pr.dus.length > 8 ? 'Quelques anciens mots attendent' : `${pl(pr.dus.length, 'ancien mot', 'anciens mots')} ${pr.dus.length > 1 ? 'attendent' : 'attend'}`} une petite vérification. ${quand}</p><div class="rang"><button class="b p g" data-a="reviser">${ic('eclair')}Réviser ${pl(Math.min(8, pr.dus.length), 'mot')}</button></div>`;
     else if (pr.groupes.length) mission = `<h1>Objectif du jour atteint !</h1><p class="dit">Tu peux t'arrêter là, ou prendre un peu d'avance. ${quand}</p><div class="rang"><button class="b l g" data-a="apprendre">${ic('loupe')}Encore ${pl(pr.groupes[0].length, 'mot')}</button></div>`;
     else mission = `<h1>${pr.objectif ? 'Objectif du jour atteint !' : 'La ville est calme ce soir'}</h1><p class="dit">Tous les mots de l'enquête sont appris. Entraîne-toi avec une dictée ou une affaire mystère. ${quand}</p><div class="rang"><button class="b p g" data-a="dictee">${ic('plume')}Faire la dictée</button></div>`;
-    const nouveaux = d ? d.entrees.filter(e => M.statut(M.mot(e.motId)) === 'nouveau').length : 0, connus = Donnees.tous('mots').filter(m => m.boite > 0).length;
+    const connus = Donnees.tous('mots').filter(m => m.boite > 0).length;
     ecran(`${entete()}<div class="ville" tabindex="-1">${Dessins.ville(q)}</div><div class="bureau"><div class="in"><div class="mission">${mission}
       ${ds.length ? `<button class="b jouer-carte" data-a="jouer">${Dessins.portrait()}<span>Les affaires de la nuit<small>${Donnees.un('divers', 'affaire') ? 'Une affaire est en cours !' : 'Le jeu : poursuites, suspects et voleurs'}</small></span></button>` : ''}</div><div class="autres">
       ${reste ? `<button class="b" data-a="reprendre">${ic('plume')}<span>Reprendre ma dictée<small>Elle t'attend au mot ${Math.min(reste.n + 1, reste.cartes.length)}</small></span></button>` : ''}
       ${ds.length ? `<button class="b" data-a="dictee">${ic('plume')}<span>Faire une dictée<small>Avec la voix, au clavier ou sur papier</small></span></button>` : ''}
       ${connus ? `<button class="b" data-a="mystere">${ic('lune')}<span>Dictée mystère<small>D'anciens mots mélangés</small></span></button>` : ''}
-      ${nouveaux > 5 ? `<button class="b" data-a="test">${ic('eclair')}<span>Test rapide<small>Pour passer les mots déjà sus</small></span></button>` : ''}
-      ${pr.dus.length && pr.aujourdhui ? `<button class="b" data-a="reviser">${ic('tourner')}<span>Réviser<small>${pl(Math.min(8, pr.dus.length), 'ancien mot', 'anciens mots')} à vérifier</small></span></button>` : ''}
+      ${nouveaux > 5 && !toutDunCoup ? `<button class="b" data-a="test">${ic('eclair')}<span>Test rapide<small>Pour passer les mots déjà sus</small></span></button>` : ''}
+      ${pr.dus.length && (pr.aujourdhui || toutDunCoup && pr.groupes.length) ? `<button class="b" data-a="reviser">${ic('tourner')}<span>Réviser<small>${pl(Math.min(8, pr.dus.length), 'ancien mot', 'anciens mots')} à vérifier</small></span></button>` : ''}
       </div></div></div>`);
     const v = $('.ville'), cible = Math.max(0, q.findIndex(x => x.actuel)), svg = $('svg', v);
     requestAnimationFrame(() => { const e = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width; v.scrollLeft = (70 + cible * 300 + 106) * e - v.clientWidth / 2; });
-    const go = { jouer: () => Affaires.salle(), carnet, badges, parent: () => Parent.entrer(), apprendre: () => d && apprendre(pr.groupes[0], d), reviser: () => dictee(pr.dus.slice(0, 8).map(m => M.entreeDe(m.id)), { type: 'revision', titre: 'Révision' }), dictee: choixDictee, mystere: choixMystere, test: () => testRapide(d), reprendre: () => dictee(null, reste) };
+    const go = { jouer: () => Affaires.salle(), carnet, badges, parent: () => Parent.entrer(), tout: () => d && toutApprendre(d), apprendre: () => d && apprendre(pr.groupes[0], d), reviser: () => dictee(pr.dus.slice(0, 8).map(m => M.entreeDe(m.id)), { type: 'revision', titre: 'Révision' }), dictee: choixDictee, mystere: choixMystere, test: () => testRapide(d), reprendre: () => dictee(null, reste) };
     App().onclick = e => { const b = e.target.closest('[data-a]'); if (b) return go[b.dataset.a](); const g = e.target.closest('[data-dictee]'); if (g) quartier(g.dataset.dictee); };
     App().onkeydown = e => { if (e.key === 'Enter' && e.target.dataset?.dictee) quartier(e.target.dataset.dictee); };
   }
@@ -108,6 +111,37 @@ const Jeu = (() => {
     }
     montee = await M.gagner(xp); await M.journal({ type: 'apprendre', dictee: d.id, mots: entrees.length, justes, total: cs.length, duree: chrono.ms });
     await fin({ titre: 'Mission accomplie !', texte: `${pl(entrees.length, 'mot appris', 'mots appris')}. ${justes === cs.length ? 'Tous écrits de mémoire !' : `${justes} sur ${cs.length} écrits du premier coup, et tu as repris les autres.`}`, xp, montee, bilan });
+  }
+  /** Toute la fiche en une séance. Un mot écrit juste du premier coup est validé tout de suite ;
+      un mot raté est expliqué, réécrit, puis revient un peu plus tard et encore une fois à la fin. */
+  async function toutApprendre(d) {
+    const file = M.groupes(d).flat().map(e => ({ e, reste: 0 })), total = file.length, chrono = temps(); let vivant = true, faits = 0, sus = 0, xp = 0, montee = false, clos = false, dernierePause = 0;
+    const clore = async () => { if (clos) return; clos = true; if (faits) await M.journal({ type: 'apprendre', dictee: d.id, mots: faits, justes: sus, total: faits, duree: chrono.ms, tout: true }); };
+    const s = { i: 0, total, stop: () => { vivant = false; clore(); } }, points = async n => { xp += n; if (await M.gagner(n)) montee = true; };
+    while (file.length) {
+      const it = file.shift(), cs = M.cartes([it.e]), neuf = !it.reste; let juste = true, vu = false;
+      for (const c of cs) {
+        const x = Biblio.expliquer(c.mot, c.cat, c.article); s.i = faits; s.son = l => Voix.dire(l ? [dit(c)] : neuf ? [dit(c), x.lecture] : [dit(c)], { lent: l });
+        const p = taper(s, neuf ? 'Écris ce mot comme tu penses' : 'Et maintenant, tu t\'en souviens ?', c, `${x.phrase ? `<p class="exemple">${trou(x.phrase, c.mot)}</p>` : ''}${neuf ? '<button class="b l petit" data-vu>Je ne sais pas, montre-moi</button>' : ''}`);
+        const v = $('[data-vu]'), montre = new Promise(ok => { if (v) v.onclick = () => setTimeout(() => ok(null)); }); s.son(); const t = await Promise.race([p, montre]);
+        chrono.pas(); if (!vivant) return;
+        if (t === null) { juste = false; vu = true; await decouvrir(s, c); if (!vivant) return; continue; }
+        const a = M.analyserReponse(c, t);
+        if (a.juste) bandeau(a.article.autre ? `Juste ! Petit rappel : on dit « ${dit(c)} ».` : hasard(COURAGE), 1700);
+        else { juste = false; await corriger(s, c, a); if (!vivant) return; if (neuf) await M.noter(it.e.motId, false, { type: a.mot.type, test: true }); }
+        chrono.pas();
+      }
+      if (juste && neuf) { await M.noter(it.e.motId, true, { test: true }); faits++; sus++; await points(10); }
+      else if (juste && --it.reste <= 0) { await M.noter(it.e.motId, true); faits++; await points(12); }
+      else if (juste) file.push(it);                                                     // dernier contrôle, en fin de séance
+      else { if (neuf) it.reste = 2; file.splice(Math.min(4, file.length), 0, it); }      // revient après quelques autres mots
+      if (faits - dernierePause >= 10 && file.length > 3) {
+        dernierePause = faits; s.i = faits; cadre(s, `<div class="fete">${Dessins.portrait('ravi')}</div><h1>${faits} mots sur ${total}</h1><p class="exemple">${sus ? `Dont ${pl(sus, 'réussi', 'réussis')} du premier coup. ` : ''}Tu peux souffler un peu, boire un verre d'eau, ou continuer sur ta lancée.</p><div class="rang c pousse"><button class="b" data-stop>Je continue plus tard</button><button class="b p g" data-suite>Je continue</button></div>`);
+        const stop = await Promise.race([attendre().then(() => false), attendre('[data-stop]').then(() => true)]); if (!vivant) return; if (stop) break;
+      }
+    }
+    await clore(); const fini = faits >= total;
+    await fin({ titre: fini ? 'Toute la fiche est apprise !' : 'Bien avancé !', texte: `${pl(faits, 'mot appris', 'mots appris')}, dont ${sus} écrits du premier coup.${fini ? ' Il ne reste plus qu\'à faire la dictée quand tu veux.' : ` Il en reste ${total - faits}, ils t'attendent.`}`, xp, montee });
   }
   async function decouvrir(s, c) {
     const x = Biblio.expliquer(c.mot, c.cat, c.article); s.son = lent => Voix.dire(lent ? [dit(c)] : [dit(c), x.lecture], { lent });

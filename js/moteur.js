@@ -47,7 +47,7 @@ const Moteur = (() => {
   const DELAIS = [0, 1, 3, 7, 14, 30];
   const CATS = { nom: 'Noms', verbe: 'Verbes', adjectif: 'Adjectifs', invariable: 'Mots invariables' };
   const profil = () => Donnees.un('divers', 'profil') || { id: 'profil', pseudo: 'Agent Lune', xp: 0, badges: {}, indices: 0, compteurs: {} };
-  const REGLAGES = { id: 'reglages', voix: '', sons: true, musique: true, vitesse: .85, duree: 8, code: '' };
+  const REGLAGES = { id: 'reglages', voix: '', sons: true, musique: true, rythme: 'tout', vitesse: .85, duree: 8, code: '' };
   const reglages = () => ({ ...REGLAGES, ...Donnees.un('divers', 'reglages') });
 
   /* ---- mots et dictées ---- */
@@ -137,7 +137,7 @@ const Moteur = (() => {
     let aujourdhui = 0, jours = null;
     if (g.length) {
       jours = d.dateControle ? Math.max(1, Jour.ecart(j, d.dateControle)) : null;
-      const appris = faits.filter(s => s.type === 'apprendre').length;
+      const appris = faits.filter(s => s.type === 'apprendre' && !s.tout).length;
       const parJour = jours ? Math.ceil((g.length + appris) / jours) : 2;
       aujourdhui = Math.max(0, Math.min(g.length, parJour - appris));
     }

@@ -37,3 +37,8 @@ Scripts qui ont servi à fabriquer le dictionnaire, les explications et la voix,
 
 - Le repaire de Virgule (`js/repaire.js`) : pièce à décorer, meubles, murs, sols, objets retrouvés. Un meuble s'ajoute avec une ligne dans `OBJ`.
 - Boutique : compagnons, pelotes, trainées, parapluies, nouveaux vêtements et pelages (dessins dans `js/dessins.js`, prix dans `js/affaires.js`). Tout est décoratif.
+
+## Version 0.7.0
+
+- Dans le repaire, Virgule va vers l'objet touché et fait quelque chose : places, actions et textes dans `js/betises.js`. On peut aussi le poser au doigt sur un meuble.
+- Souris et ballons dorés : seulement après de bonnes lettres ; 5 pièces à la fin de chaque mot.

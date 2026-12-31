@@ -1,7 +1,7 @@
 /* Le repaire de Virgule : une pièce à décorer avec les pièces gagnées. Rien ne s'use, rien ne disparait, rien n'est obligatoire.
    Un objet : [nom, prix, genre, largeur, hauteur, dessin]. Genres : sol (posé), plat (tapis), mur (accroché). */
 const Repaire = (() => {
-  const M = Moteur, D = Dessins;
+  const M = Moteur, D = Dessins, B = Betises;
   const OBJ = {
     gamelle: ['Gamelle de croquettes', 25, 'sol', 100, 48, '<path d="M6 14h88l-10 32H16z" fill="#ff6f59"/><ellipse cx="50" cy="14" rx="44" ry="11" fill="#8a3526"/><g fill="#c98a4b"><circle cx="32" cy="11" r="7"/><circle cx="46" cy="7" r="7"/><circle cx="60" cy="8" r="7"/><circle cx="72" cy="12" r="6"/><circle cx="52" cy="14" r="7"/></g><path d="M44 28h12l-6 9z" fill="#fff"/>'],
     pelotes: ['Tas de pelotes', 35, 'sol', 130, 92, '<g stroke-width="3" fill="none"><g><circle cx="32" cy="62" r="29" fill="#ff6f59"/><path d="M8 52c18-8 34 0 48 20M14 80c4-22 18-38 38-40" stroke="#ffc2b4"/></g><g><circle cx="96" cy="60" r="31" fill="#5fcf9a"/><path d="M70 48c20-6 38 4 50 26M76 84c4-24 20-42 40-44" stroke="#c9f3de"/></g><g><circle cx="64" cy="30" r="28" fill="#ffd972"/><path d="M40 20c20-8 36 2 48 20M46 50c4-20 18-36 38-38" stroke="#fff3cf"/></g></g>'],
@@ -52,23 +52,32 @@ const Repaire = (() => {
 
   const etat = () => { const p = M.profil(); p.repaire ??= { mur: 'nuit', sol: 'parquet', objets: [] }; p.repaire.objets ??= []; return p.repaire; };
   /** Tout ce qui peut être dans la pièce, sous une même forme. */
-  function infos(id) {
-    if (id === 'virgule') return { nom: 'Virgule', genre: 'sol', l: 180, h: 206, svg: `<g transform="translate(8 0) scale(2)">${D.chat(0, 1, 1, '')}</g>` };
+  function infos(id, pose = '') {
+    if (id === 'virgule') return { nom: 'Virgule', genre: 'sol', l: 180, h: 206, svg: `<g transform="translate(8 0) scale(2)">${D.chat(0, 1, 1, pose === 'dort' ? 'ravi' : '')}</g>${B.POSES[pose] || ''}` };
     if (id === 'ami') { const a = D.ami(); return a && { nom: a.nom, genre: 'sol', l: 110, h: a.vole ? 190 : 110, svg: `<g class="${a.vole ? 'flotte' : ''}"><svg width="110" height="110" viewBox="0 0 64 64">${a.svg}</svg></g>` }; }
     if (/^t\d+$/.test(id)) { const n = +id.slice(1); return (M.profil().objets || {})[n] ? { nom: Affaires.OBJETS[n], genre: 'libre', l: 84, h: 84, svg: `<g>${D.objet(n).replace('<svg', '<svg width="84" height="84"')}</g>` } : null; }
-    const o = OBJ[id]; return o ? { nom: o[0], genre: o[2], l: o[3], h: o[4], svg: o[5] } : null;
+    const o = OBJ[id]; return o ? { nom: o[0], genre: o[2], l: o[3], h: o[4], svg: id === 'fenetre' ? B.fenetre(o[5], etat().temps) : id === 'horloge' ? B.horloge(o[5]) : o[5] } : null;
   }
   const place = (o, i) => { if (i.genre === 'mur') { o.x = borne(o.x, i.l / 2, W - i.l / 2); o.y = borne(o.y, i.h / 2 + 6, S - i.h / 2 - 20); } else if (i.genre === 'libre') { o.x = borne(o.x, i.l / 2, W - i.l / 2); o.y = borne(o.y, i.h, H - 8); } else { o.x = borne(o.x, Math.min(i.l / 2, 90), W - Math.min(i.l / 2, 90)); o.y = borne(o.y, S + 30, H - 8); } };
-  const pos = (o, i) => `translate(${o.x - i.l / 2} ${o.y - (i.genre === 'mur' ? i.h / 2 : i.h)})${o.r ? ` translate(${i.l} 0) scale(-1 1)` : ''}`;
+  const vivant = o => o.id === 'virgule' || o.id === 'ami';
+  /** Où se trouve la place n d'un objet, dans la pièce. */
+  function siege(h, n) { const i = infos(h.id), l = B.PLACES[h.id], s = l[n % l.length]; return { x: h.x - i.l / 2 + (h.r ? i.l - s.x : s.x), y: h.y - (i.genre === 'mur' ? i.h / 2 : i.h) + s.y, k: s.k, pose: s.pose }; }
+  /** Virgule et son compagnon suivent l'objet sur lequel ils sont installés. */
+  function assied(e, o) { const h = o.sur && e.objets.find(x => x.id === o.sur); if (h && B.PLACES[h.id]) { const s = siege(h, o.n || 0); o.x = s.x; o.y = s.y; o.k = o.id === 'ami' ? Math.min(1, s.k * 1.3) : s.k; return s.pose; } delete o.sur; o.k ??= 1; return ''; }
+  const pos = (o, i) => vivant(o) ? `translate(${o.x} ${o.y}) scale(${(o.r ? -1 : 1) * (o.k ?? 1)} ${o.k ?? 1}) translate(${-i.l / 2} ${-i.h})` : `translate(${o.x - i.l / 2} ${o.y - (i.genre === 'mur' ? i.h / 2 : i.h)})${o.r ? ` translate(${i.l} 0) scale(-1 1)` : ''}`;
   const rang = (o, i) => (i.genre === 'mur' ? 0 : i.genre === 'plat' ? 1000 : 2000) + o.y;
   let choisi = null, onglet = 'meubles', sombre = false;
-  function contenu(e) { const l = [...e.objets]; if (!l.some(o => o.id === 'virgule')) l.push(e.objets[e.objets.push({ id: 'virgule', x: 620, y: 740 }) - 1]); if (D.ami() && !l.some(o => o.id === 'ami')) l.push(e.objets[e.objets.push({ id: 'ami', x: 780, y: 760 }) - 1]); return l.map(o => [o, infos(o.id)]).filter(([, i]) => i).sort((a, b) => rang(...a) - rang(...b)); }
-  const scene = e => `${motifMur(e.mur)}${motifSol(e.sol)}${contenu(e).map(([o, i]) => `<g class="po ${choisi === o.id ? 'choisi' : ''}" data-o="${o.id}" transform="${pos(o, i)}"><title>${ech(i.nom)}</title><rect width="${i.l}" height="${i.h}" fill="transparent"/><g class="vie">${i.svg}</g></g>`).join('')}<rect class="ombre" width="${W}" height="${H}" fill="#050a24" opacity="${sombre ? .55 : 0}" pointer-events="none"/>`;
+  function contenu(e) { const l = [...e.objets]; if (!l.some(o => o.id === 'virgule')) l.push(e.objets[e.objets.push({ id: 'virgule', x: 620, y: 740 }) - 1]); if (D.ami() && !l.some(o => o.id === 'ami')) l.push(e.objets[e.objets.push({ id: 'ami', x: 780, y: 760 }) - 1]); 
+    const r = new Map(); for (const o of l) if (!vivant(o)) { const i = infos(o.id); if (i) r.set(o.id, rang(o, i)); }
+    const L = l.map(o => { const p = vivant(o) ? assied(e, o) : ''; return [o, infos(o.id, p)]; }).filter(([, i]) => i).map(([o, i]) => [o, i, vivant(o) && o.sur ? r.get(o.sur) + .3 : rang(o, i)]);
+    for (const o of l) if (vivant(o) && o.sur && B.DEVANT[o.sur] && !L.some(x => x[3] === o.sur)) { const h = l.find(x => x.id === o.sur); L.push([h, { ...infos(h.id), svg: B.DEVANT[h.id] }, r.get(h.id) + .6, h.id]); }
+    return L.sort((a, b) => a[2] - b[2]); }
+  const scene = e => `${motifMur(e.mur)}${motifSol(e.sol)}${contenu(e).map(([o, i, , d]) => d ? `<g data-d="${d}" transform="${pos(o, i)}" pointer-events="none">${i.svg}</g>` : `<g class="po ${choisi === o.id ? 'choisi' : ''}" data-o="${o.id}" transform="${pos(o, i)}"><title>${ech(i.nom)}</title><rect width="${i.l}" height="${i.h}" fill="transparent"/><g class="vie">${i.svg}</g></g>`).join('')}<rect class="ombre" width="${W}" height="${H}" fill="#050a24" opacity="${sombre ? .55 : 0}" pointer-events="none"/>`;
 
   /** Dans le noir, les lampes et le feu restent allumés, avec un halo. */
   function allume(svg) {
     const NS = 'http://www.w3.org/2000/svg', c = document.createElementNS(NS, 'g'); c.setAttribute('pointer-events', 'none'); c.setAttribute('clip-path', 'url(#piece)');
-    for (const x of $$('.lum, .feu', svg)) { const po = x.closest('.po'), g = document.createElementNS(NS, 'g'), b = x.getBBox(), h = document.createElementNS(NS, 'ellipse'); g.setAttribute('transform', po.getAttribute('transform')); for (const [k, v] of Object.entries({ cx: b.x + b.width / 2, cy: b.y + b.height / 2, rx: b.width / 2 + 150, ry: b.height / 2 + 150, fill: 'url(#halo)' })) h.setAttribute(k, v); g.append(h); if (x.matches('.lum')) g.append(x.cloneNode(true)); c.append(g); }
+    for (const x of $$('.lum, .feu', svg)) { const po = x.closest('.po'); if (po.dataset.o === 'fusee') continue; const g = document.createElementNS(NS, 'g'), b = x.getBBox(), h = document.createElementNS(NS, 'ellipse'); g.setAttribute('transform', po.getAttribute('transform')); for (const [k, v] of Object.entries({ cx: b.x + b.width / 2, cy: b.y + b.height / 2, rx: b.width / 2 + 150, ry: b.height / 2 + 150, fill: 'url(#halo)' })) h.setAttribute(k, v); g.append(h); if (x.matches('.lum')) g.append(x.cloneNode(true)); c.append(g); }
     c.insertAdjacentHTML('afterbegin', `<defs><clipPath id="piece"><rect width="${W}" height="${H}"/></clipPath><radialGradient id="halo"><stop offset="0" stop-color="#ffd972" stop-opacity=".5"/><stop offset="1" stop-color="#ffd972" stop-opacity="0"/></radialGradient></defs>`); svg.append(c);
   }
   function tiroir(e) {
@@ -87,27 +96,84 @@ const Repaire = (() => {
     const q = M.profil(); if ((q.pieces || 0) < prix || q.achats?.[cle]) return false; q.pieces -= prix; q.achats = { ...q.achats, [cle]: Jour.de() }; await Donnees.garder('divers', q); Sons.jouer('indice'); return true;
   }
   function ouvrir() {
-    choisi = null; const e = etat();
-    ecran(`<div class="nuit repaire"><header><button class="rond" data-q aria-label="Retour">${ic('retour')}</button><h1>Le repaire de Virgule</h1><div class="outils" hidden><b></b><button data-r="tourne">Retourner</button><button data-r="range">Ranger</button></div><span class="bourse">${ic('piece')}<b></b></span></header><div class="piece"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="La pièce de Virgule"></svg></div><div class="tiroir"><nav>${[['meubles', 'Meubles'], ['mur', 'Au mur'], ['fonds', 'Murs et sols'], ['trophees', 'Objets retrouvés']].map(([k, n]) => `<button data-g="${k}">${n}</button>`).join('')}</nav><div class="liste"></div></div></div>`);
+    choisi = null; sombre = false; const e = etat(); for (const o of e.objets) if (vivant(o)) { delete o.k; if (!o.sur) place(o, infos(o.id) || { genre: 'sol', l: 110, h: 110 }); }
+    ecran(`<div class="nuit repaire"><header><button class="rond" data-q aria-label="Retour">${ic('retour')}</button><h1>Le repaire de Virgule</h1><div class="outils" hidden><b></b><button data-r="tourne">Retourner</button><button data-r="range">Ranger</button></div><span class="bourse">${ic('piece')}<b></b></span></header><div class="piece"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="La pièce de Virgule"></svg><div class="bulle" role="status" hidden></div></div><div class="tiroir"><nav>${[['meubles', 'Meubles'], ['mur', 'Au mur'], ['fonds', 'Murs et sols'], ['trophees', 'Objets retrouvés']].map(([k, n]) => `<button data-g="${k}">${n}</button>`).join('')}</nav><div class="liste"></div></div></div>`);
     const svg = $('.piece svg'), liste = $('.liste');
-    const outils = () => { const b = $('.outils'), i = choisi && infos(choisi); b.hidden = !i; $('.repaire h1').hidden = !!i; if (i) { $('b', b).textContent = i.nom; $('[data-r=range]', b).hidden = ['virgule', 'ami'].includes(choisi); } };
+    const outils = () => { const b = $('.outils'), i = choisi && infos(choisi); b.hidden = !i; { const h = $('.repaire h1'); if (h) h.hidden = !!i; } if (i) { $('b', b).textContent = i.nom; $('[data-r=range]', b).hidden = ['virgule', 'ami'].includes(choisi); } };
     const peint = () => { svg.innerHTML = scene(e); if (sombre) allume(svg); $('.bourse b').textContent = M.profil().pieces || 0; outils(); };
     const range = garde2 => { const g = liste.scrollLeft; liste.innerHTML = tiroir(e); liste.scrollLeft = garde2 ? g : 0; $$('[data-g]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === onglet)); }; peint(); range();
     const point = ev => { const m = svg.getScreenCTM().inverse(), q = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m); return [q.x, q.y]; };
-    let prise = null;
-    svg.onpointerdown = ev => { const g = ev.target.closest('[data-o]'); if (!g) { choisi = null; $$('.po.choisi').forEach(x => x.classList.remove('choisi')); outils(); return; } ev.preventDefault(); const o = e.objets.find(o => o.id === g.dataset.o), [x, y] = point(ev); prise = { o, g, dx: o.x - x, dy: o.y - y, x, y, bouge: false }; try { svg.setPointerCapture(ev.pointerId); } catch { /* sans gravité */ } };
-    svg.onpointermove = ev => { if (!prise) return; const [x, y] = point(ev); if (!prise.bouge && Math.hypot(x - prise.x, y - prise.y) < 14) return; prise.bouge = true; const i = infos(prise.o.id); prise.o.x = x + prise.dx; prise.o.y = y + prise.dy; place(prise.o, i); prise.g.setAttribute('transform', pos(prise.o, i)); };
-    svg.onpointerup = async () => {
-      if (!prise) return; const { o, bouge } = prise; prise = null; choisi = o.id;
-      if (bouge) { peint(); Sons.jouer('clic'); await garde(); return; }
-      if (['lampe', 'enseigne', 'guirlande'].includes(o.id)) sombre = !sombre; if (o.id === 'gramophone') Sons.musique(!Sons.enMarche()); peint(); $(`[data-o="${o.id}"] .vie`, svg)?.classList.add('saute'); Sons.jouer(['virgule', 'ami'].includes(o.id) ? 'miaou' : o.id === 'piano' ? 'mot' : 'clic');
+    let prise = null, tour = 0, dernier = Date.now(), finBulle = 0;
+    const el = id => $(`[data-o="${id}"]`, svg), NS = 'http://www.w3.org/2000/svg', trouve = id => e.objets.find(o => o.id === id), dodo = ms => new Promise(r => setTimeout(r, ms));
+    const pieces = () => { const b = $('.repaire .bourse b'); if (b) b.textContent = M.profil().pieces || 0; };
+    const bulle = (t, d = 3800) => { const b = $('.bulle'); if (!b) return; clearTimeout(finBulle); b.textContent = t; b.hidden = !t; if (t) finBulle = setTimeout(() => { b.hidden = true; }, d); };
+    const lie = o => { const i = infos(o.id); el(o.id)?.setAttribute('transform', pos(o, i)); if (vivant(o)) return; $(`[data-d="${o.id}"]`, svg)?.setAttribute('transform', pos(o, i)); for (const v of e.objets) if (vivant(v) && v.sur === o.id) { assied(e, v); const iv = infos(v.id); if (iv) el(v.id)?.setAttribute('transform', pos(v, iv)); } };
+    /* petits effets : cœurs, notes, étoiles… */
+    const calque = () => { let c = $('.fx', svg); if (!c) { c = document.createElementNS(NS, 'g'); c.setAttribute('class', 'fx'); c.setAttribute('pointer-events', 'none'); svg.append(c); } return c; };
+    const FX = { coeur: '<path d="M0 14C-26-4-12-22 0-9 12-22 26-4 0 14z" fill="#ff4f7b" stroke="#fff" stroke-width="2.500"/>', note: '<g transform="scale(1.700) translate(-12 -12)" fill="none" stroke="#ffd972" stroke-width="3"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></g>', etoile: '<path d="M0-18l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z" fill="#ffd972" stroke="#fff" stroke-width="2"/>', piece: '<circle r="13" fill="#ffd043" stroke="#c98a00" stroke-width="4"/>', feuille: '<path d="M-16 8C-14-14 6-18 18-12 14 8-2 16-16 8z" fill="#47bd85"/>', goutte: '<path d="M0-13c12 14 8 24 0 24s-12-10 0-24z" fill="#8cdcf5"/>' };
+    const pousse = (html, x, y) => { const g = document.createElementNS(NS, 'g'); g.setAttribute('transform', `translate(${x} ${y})`); g.innerHTML = `<g>${html}</g>`; calque().append(g); return [g, g.firstElementChild]; };
+    const fx = (t, x, y, n = 1) => { for (let i = 0; i < n; i++) { const [g, v] = pousse(FX[t], x + (Math.random() - .5) * 60, y), dx = (Math.random() - .5) * 170, dy = -70 - Math.random() * 110; v.style.opacity = 0; v.animate([{ transform: 'translate(0,0) scale(.4)', opacity: 0 }, { transform: `translate(${dx * .5}px,${dy * .7}px) scale(1.15)`, opacity: 1, offset: .3 }, { transform: `translate(${dx}px,${dy}px) scale(1)`, opacity: 0 }], { duration: 1500, delay: i * 90, easing: 'ease-out' }).onfinish = () => g.remove(); } };
+    /** Déplacement en petits bonds ; `arc` pour un grand saut. Renvoie faux si autre chose a commencé. */
+    const va = (o, x, y, k, arc = 0, mien = tour) => new Promise(ok => {
+      const x0 = o.x, y0 = o.y, k0 = o.k ?? 1, d = Math.hypot(x - x0, y - y0), T = arc ? 480 : borne(d * 2.1, 180, 1500), t0 = performance.now(), i = infos(o.id); if (!i) return ok(false); delete o.sur; if (arc) { const c = el(o.id), m = $('.ombre', svg); if (c && m) svg.insertBefore(c, m); }
+      const pas = n => { if (mien !== tour || !svg.isConnected || prise?.o === o) return ok(false); const q = Math.min(1, (n - t0) / T), h = arc ? Math.sin(q * Math.PI) * arc : Math.abs(Math.sin(q * Math.PI * Math.max(1, Math.round(d / 90)))) * 24; o.x = x0 + (x - x0) * q; o.y = y0 + (y - y0) * q - h; o.k = k0 + (k - k0) * q; el(o.id)?.setAttribute('transform', pos(o, i)); if (q < 1) return requestAnimationFrame(pas); o.x = x; o.y = y; o.k = k; ok(true); }; requestAnimationFrame(pas);
+    });
+    const sol = (o, y) => borne(y, S + 40, H - 10);
+    /** Descend d'un meuble avant d'aller ailleurs. */
+    const descend = async (o, mien) => { if (!o.sur) return true; const h = trouve(o.sur), y = sol(o, h && infos(h.id).genre !== 'mur' ? h.y + 12 : S + 60); delete o.sur; peintSans(); return va(o, borne(o.x, 90, W - 90), y, 1, 40, mien); };
+    const peintSans = () => { const c = choisi; peint(); choisi = c; };
+    /** Virgule va jusqu'à l'objet et fait ce qu'il sait y faire. `seul` : il s'occupe tout seul, sans bruit ni message. */
+    async function agis(id, { seul = false, pose: deja = false } = {}) {
+      const mien = ++tour, a = B.ACTIONS[id], objet = trouve(id), chat = trouve('virgule'), ami = D.ami() && trouve('ami'), P = B.PLACES[id]; if (!objet || !chat) return;
+      if (!a) { Sons.jouer('clic'); fx('etoile', objet.x, objet.y - 60, 4); bulle(/^t/.test(id) ? `${infos(id).nom} : une affaire bien résolue !` : infos(id).nom); return; }
+      const ok = () => mien === tour && svg.isConnected; let n = chat.sur === id && !deja ? ((chat.n || 0) + 1) % P.length : deja ? chat.n || 0 : 0;
+      const k = { e, objet, chat, ami, n, cote: chat.x < objet.x ? -1 : 1, ok, dodo, fx, bulle, son: s => { if (!seul && ok()) Sons.jouer(s); }, nuit: () => sombre, va: (o, x, y, kk) => va(o, borne(x, 90, W - 90), sol(o, y), kk, 0, mien),
+        anime: (q, kf, duration, iterations = 1, easing = 'ease-in-out') => { const v = $('.vie', el(q) || document.createElement('i')); v?.classList.remove('saute'); v?.animate(kf, { duration, iterations, easing }); }, dans: (q, s) => $(`[data-o="${q}"] .vie ${s}`, svg),
+        lumiere: () => { sombre = !sombre; peintSans(); },
+        cadeau: () => { k.surprise = !seul && e.coffre !== Jour.de(); if (k.surprise) { e.coffre = Jour.de(); M.profil().pieces = (M.profil().pieces || 0) + 10; } },
+        roule: (x, y, x2, d) => { const [g, v] = pousse('<circle r="25" cy="-25" fill="#ff6f59"/><path d="M-20-34c14-6 30 0 38 14M-14-10c4-18 18-30 32-32" stroke="#ffc2b4" stroke-width="3" fill="none"/>', x, y); v.style.transformOrigin = '0 -25px'; v.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${(x2 > x ? 1 : -1) * 900}deg)` }], { duration: d, easing: 'ease-out', fill: 'forwards' }); g.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: `translate(${x2}px,${y}px)` }], { duration: d, easing: 'ease-out', fill: 'forwards' }); setTimeout(() => g.remove(), d + 2200); },
+        saute: (html, x, y, dx, h) => { const [g, v] = pousse(html, x, y), kf = []; for (let i = 0; i <= 10; i++) kf.push({ transform: `translate(${dx * i / 10}px,${-Math.sin(i / 10 * Math.PI) * h}px) rotate(${-50 + i * 10}deg)` }); v.animate(kf, { duration: 950 }).onfinish = () => g.remove(); },
+        filante: () => { const x = 200 + Math.random() * 800, y = 40 + Math.random() * 170, [g, v] = pousse('<path d="M0 0l-150-52" stroke="#fff3c4" stroke-width="6" stroke-linecap="round" opacity=".7"/><circle r="10" fill="#fff"/>', x, y); v.animate([{ transform: 'translate(-260px,-90px)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'translate(260px,90px)', opacity: 0 }], { duration: 1000 }).onfinish = () => g.remove(); },
+        potion: () => { const t = D.tenue; D.habiller({ ...t, pelage: hasardPelage(t.pelage) }); peintSans(); clearTimeout(potion); potion = setTimeout(() => { D.habiller(M.profil().tenue || {}); if (svg.isConnected && !prise) peintSans(); }, 12000); },
+        monte: dedans => { const c = el('virgule'), f = $('.vie', el('fusee') || document.createElement('i')); if (c) c.style.visibility = dedans ? 'hidden' : ''; $('.hublot', svg)?.remove(); if (dedans && f) { const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'hublot'); g.innerHTML = `<defs><clipPath id="hub"><circle cx="110" cy="160" r="28"/></clipPath></defs><g clip-path="url(#hub)"><g transform="translate(76 129) scale(.85)">${D.chat(0, 0, 1, 'ravi')}</g></g>`; f.append(g); } },
+        mot: () => { const l = M.dictees().flatMap(d => M.cartes(d.entrees)).filter(c => c.mot.length > 3); if (!l.length) return 'Que de livres !'; const c = l[Math.random() * l.length | 0], x = Biblio.expliquer(c.mot, c.cat, c.article); return `Virgule ouvre le dictionnaire à « ${c.mot} ». ${x.texte}`; } };
+      if (!a.direct && !deja) {
+        if (seul) bulle(''); if (!(chat.sur === id) && !await descend(chat, mien)) return; const mur = infos(id).genre === 'mur', y = mur ? S + 70 : objet.y + 12;
+        if (P) { const s = siege(objet, n); if (chat.sur !== id && !await va(chat, borne(s.x, 60, W - 60), sol(chat, y), 1, 0, mien)) return; if (!seul) Sons.jouer('saut'); if (!await va(chat, s.x, s.y, s.k, 90, mien)) return; }
+        else { const l = infos(id).l / 2 + 78; let x = mur ? objet.x : objet.x + k.cote * l; if (x < 90 || x > W - 90) { k.cote *= -1; x = objet.x + k.cote * l; } if (!await va(chat, borne(x, 90, W - 90), sol(chat, y), 1, 0, mien)) return; }
+      }
+      if (P && !a.direct) { chat.sur = id; chat.n = n; chat.r = 0; } else if (!a.direct) chat.r = infos(id).genre !== 'mur' && k.cote < 0 ? 1 : 0; a.avant?.(k); peintSans();
+      if (!seul) { const neuf = !(e.vus ??= {})[id]; if (neuf) { e.vus[id] = 1; M.profil().pieces = (M.profil().pieces || 0) + 5; pieces(); } const fait = Object.keys(e.vus).length; k.apres = neuf ? `\nDécouverte ${fait} sur ${B.nombre} : 5 pièces !` : ''; const dit = () => bulle((typeof a.t === 'function' ? a.t(k) : a.t) + k.apres, a.long ? 11000 : 4200);
+        await garde(); if (!ok()) return;
+        if (ami && P && id !== 'fusee') compagnie(ami, objet, P, n, mien); if (id === 'gramophone') { a.f(k); dit(); } else if (id === 'fusee') { await a.f(k); if (ok()) dit(); } else { dit(); await a.f?.(k); } if (ok() && !a.direct) await garde(); }
+      dernier = Date.now();
+    }
+    /** Le compagnon rejoint Virgule : une autre place du meuble s'il y en a une, sinon juste à côté. */
+    async function compagnie(ami, h, P, n, mien) { if (!ami.sur || ami.sur !== h.id || ami.n === n) { if (!await descend(ami, mien)) return; const i = infos(h.id), bas = sol(ami, i.genre === 'mur' ? S + 90 : h.y + 18); if (P.length > 1) { const m = (n + 1) % P.length, s = siege(h, m); if (!await va(ami, borne(s.x, 60, W - 60), bas, 1, 0, mien)) return; const kk = Math.min(1, s.k * 1.3); if (!await va(ami, s.x, s.y, kk, 80, mien)) return; ami.sur = h.id; ami.n = m; garde(); } else { const x = h.x + i.l / 2 + 60; await va(ami, x > W - 60 ? h.x - i.l / 2 - 60 : x, bas, 1, 0, mien); garde(); } } }
+    let potion = 0; const hasardPelage = p => { const l = ['gris', 'roux', 'blanc', 'etoile', 'rose', 'tigre', 'or', 'noir'].filter(x => x !== (p || 'noir')); return l[Math.random() * l.length | 0]; };
+    /* laissé tranquille, Virgule vit sa vie */
+    const veille = setInterval(() => { if (!svg.isConnected) return clearInterval(veille); if (document.hidden || prise || document.querySelector('.voile') || Date.now() - dernier < 18000) return; dernier = Date.now(); const l = e.objets.filter(o => B.PLACES[o.id] && o.id !== trouve('virgule')?.sur); if (l.length) agis(l[Math.random() * l.length | 0].id, { seul: true }); }, 1000);
+    svg.onpointerdown = ev => { dernier = Date.now(); const g = ev.target.closest('[data-o]'), [x, y] = point(ev); if (!g) { choisi = null; $$('.po.choisi').forEach(x => x.classList.remove('choisi')); outils(); prise = { vide: true, x, y }; return; } ev.preventDefault(); const o = trouve(g.dataset.o); prise = { o, dx: o.x - x, dy: o.y - y, x, y, bouge: false }; try { svg.setPointerCapture(ev.pointerId); } catch { /* sans gravité */ } };
+    svg.onpointermove = ev => {
+      if (!prise || prise.vide) return; const [x, y] = point(ev), o = prise.o; if (!prise.bouge) { if (Math.hypot(x - prise.x, y - prise.y) < 14) return; prise.bouge = true; tour++; if (vivant(o)) { delete o.sur; o.k = 1; peintSans(); } }
+      const i = infos(o.id); if (!i) return; o.x = x + prise.dx; o.y = y + prise.dy; if (vivant(o)) { o.x = borne(o.x, 60, W - 60); o.y = borne(o.y, 110, H - 8); } else place(o, i); lie(o);
+    };
+    svg.onpointerup = async ev => {
+      if (!prise) return; dernier = Date.now(); const { o, bouge, vide, y } = prise; prise = null;
+      if (vide) { if (y > S + 20) { const c = trouve('virgule'), [x, y2] = point(ev), mien = ++tour; bulle(''); if (await descend(c, mien) && await va(c, borne(x, 90, W - 90), sol(c, y2), 1, 0, mien)) { peintSans(); await garde(); } } return; }
+      choisi = o.id;
+      if (bouge) {
+        if (vivant(o)) { let mieux = null; for (const h of e.objets) for (const [n] of (B.PLACES[h.id] || []).entries()) { const s = siege(h, n), d = Math.hypot(s.x - o.x, (s.y - 40) - (o.y - 60)); if (d < 105 && (!mieux || d < mieux.d) && !e.objets.some(v => vivant(v) && v !== o && v.sur === h.id && v.n === n)) mieux = { h, n, d }; } if (mieux) { o.sur = mieux.h.id; o.n = mieux.n; peint(); await garde(); if (o.id === 'virgule') return agis(mieux.h.id, { pose: true }); return Sons.jouer('miaou'); } place(o, infos(o.id)); }
+        peint(); Sons.jouer('clic'); await garde(); return;
+      }
+      peint(); el(o.id)?.querySelector('.vie')?.classList.add('saute'); if (!vivant(o)) Sons.jouer('clic'); await agis(o.id);
     };
     svg.onpointercancel = () => { prise = null; peint(); };
     const pose = async id => { const i = infos(id), n = e.objets.length; e.objets.push({ id, x: 300 + (n * 173) % 620, y: i.genre === 'mur' ? 150 + (n * 67) % 170 : i.genre === 'libre' ? 430 : S + 70 + (n * 53) % 150 }); place(e.objets.at(-1), i); choisi = id; await garde(); peint(); $(`[data-o="${id}"] .vie`, svg)?.classList.add('saute'); };
     App().onkeydown = null; App().onclick = async ev => {
-      if (ev.target.closest('[data-q]')) { Sons.musique(false); return Affaires.salle(); }
+      dernier = Date.now(); if (ev.target.closest('.bulle')) return bulle(''); if (ev.target.closest('[data-q]')) { tour++; clearTimeout(potion); D.habiller(M.profil().tenue || {}); Sons.musique(false); return Affaires.salle(); }
       const g = ev.target.closest('[data-g]'); if (g) { onglet = g.dataset.g; return range(); }
-      const r = ev.target.closest('[data-r]'); if (r) { const o = e.objets.find(x => x.id === choisi); if (!o) return; if (r.dataset.r === 'tourne') o.r = o.r ? 0 : 1; else { e.objets.splice(e.objets.indexOf(o), 1); choisi = null; } Sons.jouer('clic'); await garde(); peint(); return range(true); }
+      const r = ev.target.closest('[data-r]'); if (r) { const o = e.objets.find(x => x.id === choisi); if (!o) return; if (r.dataset.r === 'tourne') o.r = o.r ? 0 : 1; else { for (const v of e.objets) if (vivant(v) && v.sur === o.id) { delete v.sur; v.k = 1; place(v, infos(v.id) || { genre: 'sol', l: 110, h: 110 }); } tour++; e.objets.splice(e.objets.indexOf(o), 1); choisi = null; } Sons.jouer('clic'); await garde(); peint(); return range(true); }
       const t = ev.target.closest('[data-t]'); if (!t) return; const id = t.dataset.t, a = M.profil().achats || {};
       if (id.includes(':')) { const [k, n] = id.split(':'), f = (k === 'mur' ? MURS : SOLS)[n]; if (f[1] && !a[k + '-' + n] && !await acheter(k + '-' + n, f[0], f[1], $('svg', t).outerHTML)) return; etat()[k] = e[k] = n; await garde(); Sons.jouer('clic'); peint(); return range(true); }
       if (e.objets.some(o => o.id === id)) { choisi = id; peint(); $(`[data-o="${id}"] .vie`, svg)?.classList.add('saute'); return; }

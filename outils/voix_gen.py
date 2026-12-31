@@ -34,6 +34,7 @@ E.sort(reverse=True);cpt={'NOM':1500,'VER':700,'ADJ':600,'ADV':120}
 for f,k,g,ge in E:
     if cpt[g]<=0: continue
     cpt[g]-=1;T+=[(y,'extra') for y in (formes(k,ge or '?') if g=='NOM' else [k])]
+T+=[(x,'mot') for x in ('feu','du feu','les feux','des feux','un jeu','des jeux','les jeux','les cheveux','des cheveux','les yeux','des yeux','bleus')]
 T+=[(x,'mot') for x in ('une chanteuse','la chanteuse','un chanteur','le chanteur')]
 T=list(dict.fromkeys(T));vus=set();T=[t for t in T if not(t[0] in vus or vus.add(t[0]))]
 # mots que le moteur prononce à l'anglaise : orthographe donnée à la voix, jamais affichée
@@ -75,7 +76,7 @@ if __name__=='__main__':
         cible=ph(t);mieux=None
         base=t if t[-1] in '.!?:' else t+'.'
         nu=not re.match(r"^(un |une |le |la |les |des |l'|s')",t)
-        ess=[('seul',.84),('seul',.76),(base,.84)] if ty=='mot' and nu else [('seul',.84),('seul',.92)] if ty=='extra' and nu else [(base,.84),('seul',.84),(t+' !',.84)] if ty=='mot' else [(base,.84),(t+' !',.84),(base,.74)] if ty=='mot' else [(base,.84),('seul',.9)] if ty=='extra' else [(base,.9),(base,.84),(base,.96)]
+        ess=[('seul',.84),('seul',.76),(base,.84)] if ty=='mot' and nu else [('seul',.84),('seul',.92)] if ty=='extra' and nu else [(base,.84),('seul',.84),(t+' !',.84)] if ty=='mot' else [(base,.84),(t+' !',.84),(base,.74)] if ty=='mot' else [('seul',.84),(base,.84),('seul',.92)] if ty=='extra' else [(base,.9),(base,.84),(base,.96)]
         for tx,v in ess:
             if tx=='seul': y,sr=voix_mot.seul(tts,oral(t),v)
             else: a=tts.generate(oral(tx),sid=30,speed=v);y=np.array(a.samples,np.float32);sr=a.sample_rate

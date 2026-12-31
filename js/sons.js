@@ -9,6 +9,8 @@ const Sons = (() => {
     g.gain.setValueAtTime(0, q); g.gain.linearRampToValueAtTime(v, q + .012); g.gain.exponentialRampToValueAtTime(.001, q + d); o.connect(g).connect(sortie); o.start(q); o.stop(q + d + .03);
   }
   const J = {
+    croc: () => [0, .09].forEach(t => note(170, t, .05, { type: 'square', v: .05, glisse: .6 })), ronron: () => { for (let i = 0; i < 22; i++) note(i % 11 < 6 ? 68 : 60, i * .075, .07, { type: 'triangle', v: .16 }); }, page: () => note(2400, 0, .12, { type: 'triangle', v: .04, glisse: .4 }), plouf: () => { note(700, 0, .14, { type: 'sine', v: .16, glisse: .3 }); note(380, .1, .2, { type: 'sine', v: .12, glisse: 2 }); },
+    cloche: () => { note(523, 0, 1.1, { type: 'sine', v: .2 }); note(1307, 0, .6, { type: 'sine', v: .06 }); }, fusee: () => { note(60, 0, 2.2, { type: 'sawtooth', v: .1, glisse: 5 }); note(90, 0, 2.2, { type: 'triangle', v: .14, glisse: 4 }); }, ...Object.fromEntries([523, 587, 659, 698, 784, 880, 988, 1047].map((f, i) => ['touche' + i, () => note(f, 0, .5, { v: .2 })])),
     miaou: () => { note(520, 0, .16, { type: 'triangle', v: .12, glisse: 1.5 }); note(760, .14, .3, { type: 'triangle', v: .12, glisse: .62 }); }, serie: () => [659, 880, 1175].forEach((f, i) => note(f, i * .06, .16, { v: .12 })),
     ressort: () => note(220, 0, .3, { type: 'sine', v: .2, glisse: 3.4 }), saut: () => note(300, 0, .16, { type: 'sine', v: .16, glisse: 1.9 }), piece: () => { note(1180, 0, .08, { v: .1 }); note(1570, .06, .16, { v: .1 }); },
     lettre: () => { note(523, 0, .12); note(784, .08, .22); }, pouf: () => note(240, 0, .18, { type: 'sine', v: .12, glisse: .7 }), clic: () => note(700, 0, .04, { v: .08 }),

@@ -93,7 +93,7 @@
 
   /* ================= le lance-pelote ================= */
   function pelote(aire, api) {
-    const ami = Dessins.imageAmi(), C = tete(), F = etincelles(); let W = 1000, H = 600, e = 1, t = 0, tire = null, message = null, essais = 0, dore = 9; const G = 620, balles = [], ballons = [], COUL = ['#ff6f59', '#5fcf9a', '#8cc8ff', '#e79be0', '#ffa94d'];
+    const ami = Dessins.imageAmi(), C = tete(), F = etincelles(); let W = 1000, H = 600, e = 1, t = 0, tire = null, message = null, essais = 0, dore = 2, bonnes = 0, dues = 0; const G = 620, balles = [], ballons = [], COUL = ['#ff6f59', '#5fcf9a', '#8cc8ff', '#e79be0', '#ffa94d'];
     let ciel = null; const o = toile(aire, o => { e = Math.min(o.h / 600, o.l / 600); W = o.l / e; H = o.h / e; ciel = null; }), g = o.g, base = () => [W / 2, H - 118];
     const nb = api.niveau >= 4 ? 5 : 4, pas = () => Math.min(92, (H * .6 - 70) / (nb - 1));
     for (let i = 0; i < nb; i++) ballons.push({ x: W * (.15 + .7 * Math.random()), rang: i, v: (i % 2 ? 1 : -1) * (34 + Math.random() * 26 + Math.min(6, api.niveau) * 5), l: '', p: Math.random() * 6, c: COUL[i % 5], neuf: 0 });
@@ -104,13 +104,13 @@
     const vole = (b, dt) => { b.vy += G * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.x < 16 && b.vx < 0 || b.x > W - 16 && b.vx > 0) b.vx *= -.86; };
     function lance(v) { if (balles.length >= 3 || api.m.fini) return; const [x, y] = base(); balles.push({ x, y, vx: v.vx, vy: v.vy, r: 0, trace: [] }); essais++; Sons.jouer('saut'); }
     function avance(dt) {
-      t += dt; F.avance(dt); if (message && (message.d -= dt) <= 0) message = null; dore -= dt; if (dore < 0) { dore = 13; ballons.push({ or: true, x: -50, rang: nb - .4, v: 150, p: 0, c: '#ffd043', l: '', neuf: 0 }); }
+      t += dt; F.avance(dt); if (message && (message.d -= dt) <= 0) message = null; if (dues) dore -= dt; if (dore < 0) { dore = 2; dues = 0; ballons.push({ or: true, x: -50, rang: nb - .4, v: 150, p: 0, c: '#ffd043', l: '', neuf: 0 }); }
       for (const b of ballons) { b.x += b.v * dt; if (!b.or && (b.x < 46 && b.v < 0 || b.x > W - 46 && b.v > 0)) b.v *= -1; if (b.neuf > 0) b.neuf -= dt; if (b.eclate > 0) b.eclate -= dt; } for (let i = ballons.length; i--;) if (ballons[i].or && (ballons[i].x > W + 60 || ballons[i].pris)) ballons.splice(i, 1);
       for (const b of balles) {
         b.trace.push([b.x, b.y]); if (b.trace.length > 9) b.trace.shift(); b.r += dt * 9; vole(b, dt);
         const q = !api.m.fini && ballons.filter(q => !(q.eclate > 0) && Math.hypot(q.x - b.x, (Y(q) - b.y) * .92) < (q.bon ? 58 : q.or ? 54 : 46)).sort((m, n) => Math.hypot(m.x - b.x, Y(m) - b.y) - Math.hypot(n.x - b.x, Y(n) - b.y))[0]; if (!q) continue; b.fin = true; const y = Y(q); F.jette(q.x, y, q.c, 22, 210);
         if (q.or) { q.pris = true; api.gagne(5); message = { t: 'Ballon doré ! + 5', d: 1.2 }; continue; }
-        if (api.m.essaie(q.l)) { api.gagne(1); if (api.m.fini) { ballons.forEach(x => { x.eclate = 9; F.jette(x.x, Y(x), x.c, 14, 200); }); api.bravo(); } else { ballons.filter(x => !x.or).forEach(x => { if (x !== q) x.neuf = .4; }); etiquette(); } } else { q.eclate = 1.6; message = { t: 'Pouf ! Vise une autre lettre.', d: 1.3 }; }
+        if (api.m.essaie(q.l)) { if (++bonnes % 2 === 0) dues = 1; api.gagne(1); if (api.m.fini) { ballons.forEach(x => { x.eclate = 9; F.jette(x.x, Y(x), x.c, 14, 200); }); api.bravo(); } else { ballons.filter(x => !x.or).forEach(x => { if (x !== q) x.neuf = .4; }); etiquette(); } } else { q.eclate = 1.6; message = { t: 'Pouf ! Vise une autre lettre.', d: 1.3 }; }
       }
       for (let i = balles.length; i--;) if (balles[i].fin || balles[i].y > H + 40) balles.splice(i, 1);
     }

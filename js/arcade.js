@@ -28,7 +28,7 @@ const Arcade = (() => {
       Voix.taire(); const dire = () => Voix.dire((c.article ? c.article + (c.article.endsWith("'") ? '' : ' ') : '') + c.mot);
       App().onkeydown = null; App().innerHTML = `<div class="arcade"><div class="hud"><button class="rond" data-q aria-label="Arrêter">${ic('croix')}</button><div class="aw" aria-live="polite"></div><span class="serie" hidden></span><span class="bourse">${ic('piece')}<b>0</b></span><button class="rond" data-s aria-label="Réécouter le mot">${ic('son')}</button></div><div class="aire"></div><p class="astuce">${etape ? `<b>${etape}</b> ` : ''}${JEUX[type].but.replace(/ !/g, '\u00a0!')}</p></div>`;
       let lettres = 0, record = serie; const montre = () => { const s = $('.arcade .serie'); if (!s) return; s.hidden = serie < 3; s.textContent = `Série ${serie}${multiple() > 1 ? ' : pièces ×' + multiple() : ''}`; s.classList.toggle('fort', multiple() > 1); };
-      const suivi = bon => { if (bon) { serie++; lettres++; record = Math.max(record, serie); pieces += multiple(); const b = $('.arcade .bourse b'); if (b) b.textContent = pieces; if (serie === 5 || serie === 12) Sons.jouer('serie'); } else serie = 0; montre(); };
+      const suivi = bon => { if (bon) { serie++; lettres++; record = Math.max(record, serie); pieces += multiple() + (m.fini ? 5 : 0); const b = $('.arcade .bourse b'); if (b) b.textContent = pieces; if (serie === 5 || serie === 12) Sons.jouer('serie'); } else serie = 0; montre(); };
       const aire = $('.aire'), m = mot(c, $('.aw'), suivi); montre(); let pieces = 0, fini = false, arret = () => {}, pause = false;
       const api = { m, niveau, gagne: n => { pieces += n; { const b = $('.arcade .bourse b'); if (b) b.textContent = pieces; } Sons.jouer('piece'); }, enPause: () => pause, bravo: () => { if (fini) return; fini = true; $('.astuce').innerHTML = `<b>${ech((c.article ? c.article + (c.article.endsWith("'") ? '' : ' ') : '') + c.mot)}</b> : bien joué !`; dire(); setTimeout(() => { arret(); Sons.musique(false); ok({ fautes: m.fautes, pieces, lettres, serie: record }); }, 1900); } };
       App().onclick = async e => {
@@ -58,8 +58,9 @@ const Arcade = (() => {
     const chat = { x: 0, y: 380, vy: 0, sauts: 0, sol: true, parapluie: 0, roule: 0 };
     const toitures = [{ x: -400, l: 1500, y: 470, c: 0 }], lampions = [], pieces = [], eclats = [], pigeons = []; let rates = 0, tampon = 0, prochaine = 700, pluie = amb === 3; const ressorts = [], bonus = [], feux = []; let aimant = 0, ecart = 0, prime = false; const ami = Dessins.imageAmi(), sillage = Dessins.trainee(), passe = []; const voleur = { y: 470, vy: 0, pas: 470 };
     const COUL = ['#8a4a5e', '#3f7f63', '#5a5f94', '#a0623f', '#2b7480'];
-    function toit() { const d = toitures.at(-1), trou = 80 + al() * (60 + Math.min(5, api.niveau) * 10), y = Math.max(410, Math.min(510, d.y + (al() - .5) * 90)), l = 520 + al() * 520; toitures.push({ x: d.x + d.l + trou, l, y, c: toitures.length % 5 }); if (api.niveau >= 1 && al() > .45) pigeons.push({ x: d.x + d.l + trou + l * .55, y, envol: 0 }); const px = d.x + d.l + trou / 2; for (let i = -2; i <= 2; i++) pieces.push({ x: px + i * 38, y: y - 125 + i * i * 13 });
-      const dx = d.x + d.l + trou; if (al() > .55) { const x = dx + l * .3; ressorts.push({ x, y, t: 0 }); for (let i = 0; i < 4; i++) pieces.push({ x: x + 70 + i * 42, y: y - 250 - Math.sin(i / 3 * 3.14) * 70 }); } else if (al() > .5 && aimant <= 0) bonus.push({ x: px, y: y - 190 }); }
+    let butin = 0, part = 0;                       // pièces ramassées depuis la dernière bonne lettre : au-delà de 15, il faut avancer dans le mot
+    function toit() { const avant = pieces.length; const d = toitures.at(-1), trou = 80 + al() * (60 + Math.min(5, api.niveau) * 10), y = Math.max(410, Math.min(510, d.y + (al() - .5) * 90)), l = 520 + al() * 520; toitures.push({ x: d.x + d.l + trou, l, y, c: toitures.length % 5 }); if (api.niveau >= 1 && al() > .45) pigeons.push({ x: d.x + d.l + trou + l * .55, y, envol: 0 }); const px = d.x + d.l + trou / 2; for (let i = -2; i <= 2; i++) pieces.push({ x: px + i * 38, y: y - 125 + i * i * 13 });
+      const dx = d.x + d.l + trou; if (al() > .55) { const x = dx + l * .3; ressorts.push({ x, y, t: 0 }); for (let i = 0; i < 4; i++) pieces.push({ x: x + 70 + i * 42, y: y - 250 - Math.sin(i / 3 * 3.14) * 70 }); } else if (al() > .5 && aimant <= 0) bonus.push({ x: px, y: y - 190 }); if (butin >= 15) pieces.length = avant; }
     const solA = x => { const r = toitures.find(r => x >= r.x && x <= r.x + r.l); return r ? r.y : null; };
     /** Écrit sur un groupe de lanternes la lettre attendue maintenant, et des leurres. */
     function etiquette(groupe) {
@@ -87,7 +88,8 @@ const Arcade = (() => {
       if (chat.y > H + 60) { chat.y = -40; chat.vy = 60; chat.parapluie = 1; chat.sauts = 1; chat.sol = false; }     // tombé : il revient en parapluie
       sillage.avance(dt, chat.x - 30, chat.y - 26); passe.push(chat.y); if (passe.length > 40) passe.shift();
       if (chat.roule) chat.roule = Math.max(0, chat.roule - dt * 2.4);
-      const cy = chat.y - 34; for (const p of pieces) if (!p.pris && Math.abs(p.x - chat.x) < 40 && Math.abs(p.y - cy) < 46) { p.pris = true; api.gagne(1); }
+      if (api.m.part !== part) { part = api.m.part; butin = 0; }
+      const cy = chat.y - 34; for (const p of pieces) if (!p.pris && Math.abs(p.x - chat.x) < 40 && Math.abs(p.y - cy) < 46) { p.pris = true; butin++; api.gagne(1); }
       for (const r of ressorts) { if (r.t > 0) r.t -= dt; if (chat.sol && Math.abs(r.x - chat.x) < 26) { r.t = .35; chat.vy = -1120; chat.sol = false; chat.sauts = 1; chat.roule = 1; Sons.jouer('ressort'); } }
       for (const b of bonus) if (!b.pris && Math.abs(b.x - chat.x) < 48 && Math.abs(b.y - cy) < 58) { b.pris = true; aimant = 9; message = { t: 'Aimant à pièces !', x: b.x, y: b.y - 40, d: 1.2 }; Sons.jouer('serie'); }
       if (aimant > 0) { aimant -= dt; for (const p of pieces) if (!p.pris) { const dx = chat.x - p.x, dy = cy - p.y, d = Math.hypot(dx, dy); if (d < 330) { const v = Math.min(d, 760 * dt); p.x += dx / d * v + v0 * dt * .9; p.y += dy / d * v; } } }
@@ -95,7 +97,7 @@ const Arcade = (() => {
         const vise = api.m.fini ? 62 : 150 + (W * .7 - 150) * (1 - api.m.part); if (!ecart) ecart = W * .7; ecart += (vise - ecart) * Math.min(1, dt * (api.m.fini ? 5 : 1.6)); const vx = chat.x + ecart, sv = solA(vx); if (sv !== null) voleur.pas = sv; voleur.vy += 2050 * dt; voleur.y += voleur.vy * dt; if (voleur.y >= voleur.pas) { voleur.y = voleur.pas; voleur.vy = 0; if (!api.m.fini && solA(vx + 26) === null) voleur.vy = -640; }
         if (api.m.fini && !prime && ecart < 75) { prime = true; pouf(vx, voleur.y - 40, '#ffd043', 26); api.gagne(5); message = { t: 'Attrapé ! + 5', x: vx, y: voleur.y - 130, d: 1.4 }; } }
       if (amb === 2 && Math.random() < dt * .9) { const x = Math.random() * W, y = 60 + Math.random() * 170, c = ['#ff6f59', '#ffd972', '#7fe0ae', '#8cc8ff', '#e79be0'][Math.random() * 5 | 0]; feux.push({ x, y, c, t: 0 }); } for (const f of feux) f.t += dt; while (feux.length && feux[0].t > 1.3) feux.shift();
-      for (const p of pigeons) { if (p.envol) p.envol += dt; else if (Math.abs(p.x - chat.x) < 38 && Math.abs(p.y - 20 - cy) < 52) { p.envol = .01; if (chat.vy > 60) { chat.vy = -700; chat.sauts = 1; chat.sol = false; api.gagne(3); message = { t: 'Boing ! + 3', x: p.x, y: p.y - 90, d: 1 }; } } }
+      for (const p of pigeons) { if (p.envol) p.envol += dt; else if (Math.abs(p.x - chat.x) < 38 && Math.abs(p.y - 20 - cy) < 52) { p.envol = .01; if (chat.vy > 60) { chat.vy = -700; chat.sauts = 1; chat.sol = false; const plus = butin < 15 ? 3 : 0; butin += 3; if (plus) api.gagne(plus); message = { t: plus ? 'Boing ! + 3' : 'Boing !', x: p.x, y: p.y - 90, d: 1 }; } } }
       for (const l of lampions) {
         if (l.pris || l.eteint) continue; const dx = Math.abs(l.x - chat.x), dy = Math.abs(l.y - cy);
         if (l.x < chat.x - 60) { if (l.bon) rates++; lampions.forEach(o => { if (o.vague === l.vague) o.eteint = true; }); continue; }
@@ -152,18 +154,19 @@ const Arcade = (() => {
     const nb = innerWidth > innerHeight ? 10 : 9; aire.innerHTML = `<div class="facade ${nb === 9 ? 'haute' : ''}">${Array.from({ length: nb }, (_, i) => `<button class="fen" data-f="${i}" aria-label="Fenêtre"><span class="omb"></span></button>`).join('')}</div>`;
     const F = $$('.fen', aire), etat = F.map(() => null); let vie = true, tic = 0, avant = -1; const duree = Math.max(1900, 3000 - api.niveau * 120);
     const ombre = (l, k) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${['M8 100c0-52 10-78 42-78s42 26 42 78z', 'M10 100c-4-40 8-64 18-66L22 14l20 12h16l20-12-6 20c10 2 22 26 18 66z', 'M12 100c0-36 6-50 14-56V14h48v30c8 6 14 20 14 56zM16 40h68v8H16z'][k]}" fill="#06191f"/>${l === null ? '' : ''}<circle cx="38" cy="${k === 2 ? 58 : 46}" r="5" fill="#ffd972"/><circle cx="62" cy="${k === 2 ? 58 : 46}" r="5" fill="#ffd972"/></svg>${l ? `<b>${ech(l)}</b>` : ''}`;
+    let dues = 0, bonnes = 0;                       // une souris dorée toutes les deux bonnes lettres : attendre n'en fait pas venir
     const souris = '<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="70" rx="30" ry="22" fill="#ffd043"/><circle cx="30" cy="46" r="13" fill="#ffd043"/><circle cx="66" cy="44" r="13" fill="#ffd043"/><circle cx="42" cy="66" r="4" fill="#0b1f26"/><circle cx="58" cy="66" r="4" fill="#0b1f26"/><circle cx="50" cy="75" r="4" fill="#ff6f59"/></svg>';
     const cache = i => { etat[i] = null; F[i].classList.remove('ouv', 'aide', 'rit'); };
     function sort(i, l, or) { etat[i] = { l, or, fin: performance.now() + duree * (or ? .7 : 1) }; $('.omb', F[i]).innerHTML = or ? souris : ombre(l, Math.random() * 3 | 0); F[i].classList.add('ouv'); F[i].classList.toggle('aide', !or && l === api.m.lettre && api.m.aide); F[i].setAttribute('aria-label', or ? 'Souris dorée' : 'Lettre ' + l); }
     const boucle = setInterval(() => {
       if (!vie || api.enPause() || api.m.fini) return; const n = performance.now(); etat.forEach((e, i) => { if (e && n > e.fin) cache(i); }); tic++; if (tic % 2) return;
       const libres = Moteur.melanger(F.map((_, i) => i).filter(i => !etat[i] && i !== avant)), vues = etat.filter(e => e && !e.or); if (vues.length >= 4 || !libres.length) return;
-      const i = libres[0]; if (!vues.some(e => e.l === api.m.lettre) && (vues.length >= 1 || Math.random() < .5)) sort(i, api.m.lettre); else if (Math.random() < .07) sort(i, '', true); else { const l = leurres(api.m.lettre, 5).find(x => !vues.some(e => e.l === x)); if (l) sort(i, l); } avant = i;
+      const i = libres[0]; if (!vues.some(e => e.l === api.m.lettre) && (vues.length >= 1 || Math.random() < .5)) sort(i, api.m.lettre); else if (dues > 0 && Math.random() < .4) { dues--; sort(i, '', true); } else { const l = leurres(api.m.lettre, 5).find(x => !vues.some(e => e.l === x)); if (l) sort(i, l); } avant = i;
     }, 240);
     aire.onpointerdown = ev => {
       const b = ev.target.closest('.fen'); if (!b || api.enPause() || api.m.fini) return; const i = +b.dataset.f, x = etat[i]; if (!x) return;
       if (x.or) { api.gagne(5); cache(i); return; }
-      if (api.m.essaie(x.l)) { b.classList.add('pris'); setTimeout(() => b.classList.remove('pris'), 450); api.gagne(2); etat.forEach((_, k) => cache(k)); if (api.m.fini) api.bravo(); }
+      if (api.m.essaie(x.l)) { if (++bonnes % 2 === 0) dues = 1; b.classList.add('pris'); setTimeout(() => b.classList.remove('pris'), 450); api.gagne(2); etat.forEach((_, k) => cache(k)); if (api.m.fini) api.bravo(); }
       else { b.classList.add('rit'); etat[i] = { ...x, fin: performance.now() + 350, l: '' }; }
     };
     Arcade.test = { etat, F, api }; return () => { vie = false; clearInterval(boucle); };

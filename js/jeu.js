@@ -313,5 +313,5 @@ const Jeu = (() => {
   function badges() {
     const p = M.profil(); page('Mes badges', `<p style="font-size:20px">Ils récompensent surtout l'effort : revenir sur un mot difficile vaut autant qu'un sans-faute.</p><div class="badges">${M.BADGES.map((b, i) => `<div class="badge ${p.badges[b.id] ? '' : 'non'}">${Dessins.badge(i, !!p.badges[b.id])}<div><b>${b.nom}</b><small>${b.but}</small></div></div>`).join('')}</div>`);
   }
-  return { accueil, page, dictee, explication, motHtml, gras, dit, ecrireDeMemoire, fin };
+  return { trou, NAT, accueil, page, dictee, explication, motHtml, gras, dit, ecrireDeMemoire, fin };
 })();

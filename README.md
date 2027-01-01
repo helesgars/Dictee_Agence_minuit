@@ -42,3 +42,9 @@ Scripts qui ont servi à fabriquer le dictionnaire, les explications et la voix,
 
 - Dans le repaire, Virgule va vers l'objet touché et fait quelque chose : places, actions et textes dans `js/betises.js`. On peut aussi le poser au doigt sur un meuble.
 - Souris et ballons dorés : seulement après de bonnes lettres ; 5 pièces à la fin de chaque mot.
+
+## Version 0.8.0
+
+- Téléphone : mise en page dédiée, debout et couché (fin de `css/style.css`).
+- Jeux d'action : une phrase à trou donne le sens du mot. `data/contextes.json` contient les phrases des mots qui se prononcent comme un autre.
+- Petits mots : contrôle sévère de la voix (`outils/courts.py`, `outils/courts_fix.py`).

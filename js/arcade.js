@@ -25,17 +25,20 @@ const Arcade = (() => {
   /** Lance un jeu. Renvoie { fautes, pieces, lettres, serie } ou null si l'enfant quitte. */
   function jouer(type, c, { niveau = 0, etape = '' } = {}) {
     return new Promise(ok => {
-      Voix.taire(); const dire = () => Voix.dire((c.article ? c.article + (c.article.endsWith("'") ? '' : ' ') : '') + c.mot);
-      App().onkeydown = null; App().innerHTML = `<div class="arcade"><div class="hud"><button class="rond" data-q aria-label="Arrêter">${ic('croix')}</button><div class="aw" aria-live="polite"></div><span class="serie" hidden></span><span class="bourse">${ic('piece')}<b>0</b></span><button class="rond" data-s aria-label="Réécouter le mot">${ic('son')}</button></div><div class="aire"></div><p class="astuce">${etape ? `<b>${etape}</b> ` : ''}${JEUX[type].but.replace(/ !/g, '\u00a0!')}</p></div>`;
+      const entier = (c.article ? c.article + (c.article.endsWith("'") ? '' : ' ') : '') + c.mot, x = Biblio.expliquer(c.mot, c.cat, c.article);
+      // le contexte : « faim » ou « fin » ? Une phrase à trou à l'écran, lue par la voix ; à défaut, la nature, la famille et le faux ami
+      const jumeaux = (x.homophones || []).filter(h => h !== c.mot), contexte = x.sens ? Jeu.trou(x.sens, c.mot) : `${ech(Jeu.NAT[c.cat] || 'Écoute bien le mot')}${x.famille?.length ? `, de la famille de « ${ech(x.famille[0])} »` : ''}.${jumeaux.length ? ` Attention, ce n'est pas « ${ech(jumeaux[0])} ».` : ''}`;
+      Voix.taire(); const dire = (seul = false) => Voix.dire(seul || !x.sens ? entier : [entier, x.sens], { silence: 350 });
+      App().onkeydown = null; App().innerHTML = `<div class="arcade"><div class="hud"><button class="rond" data-q aria-label="Arrêter">${ic('croix')}</button><div class="aw" aria-live="polite"></div><span class="serie" hidden></span><span class="bourse">${ic('piece')}<b>0</b></span><button class="rond" data-s aria-label="Réécouter le mot">${ic('son')}</button></div><p class="contexte">${contexte}</p><div class="aire"></div><p class="astuce">${etape ? `<b>${etape}</b> ` : ''}${JEUX[type].but.replace(/ !/g, '\u00a0!')}</p></div>`;
       let lettres = 0, record = serie; const montre = () => { const s = $('.arcade .serie'); if (!s) return; s.hidden = serie < 3; s.textContent = `Série ${serie}${multiple() > 1 ? ' : pièces ×' + multiple() : ''}`; s.classList.toggle('fort', multiple() > 1); };
       const suivi = bon => { if (bon) { serie++; lettres++; record = Math.max(record, serie); pieces += multiple() + (m.fini ? 5 : 0); const b = $('.arcade .bourse b'); if (b) b.textContent = pieces; if (serie === 5 || serie === 12) Sons.jouer('serie'); } else serie = 0; montre(); };
       const aire = $('.aire'), m = mot(c, $('.aw'), suivi); montre(); let pieces = 0, fini = false, arret = () => {}, pause = false;
-      const api = { m, niveau, gagne: n => { pieces += n; { const b = $('.arcade .bourse b'); if (b) b.textContent = pieces; } Sons.jouer('piece'); }, enPause: () => pause, bravo: () => { if (fini) return; fini = true; $('.astuce').innerHTML = `<b>${ech((c.article ? c.article + (c.article.endsWith("'") ? '' : ' ') : '') + c.mot)}</b> : bien joué !`; dire(); setTimeout(() => { arret(); Sons.musique(false); ok({ fautes: m.fautes, pieces, lettres, serie: record }); }, 1900); } };
+      const api = { m, niveau, gagne: n => { pieces += n; { const b = $('.arcade .bourse b'); if (b) b.textContent = pieces; } Sons.jouer('piece'); }, enPause: () => pause, bravo: () => { if (fini) return; fini = true; $('.astuce').innerHTML = `<b>${ech(entier)}</b> : bien joué !`; $('.astuce').classList.remove('vu'); dire(true); setTimeout(() => { arret(); Sons.musique(false); ok({ fautes: m.fautes, pieces, lettres, serie: record }); }, 1900); } };
       App().onclick = async e => {
         if (e.target.closest('[data-s]')) dire();
         if (e.target.closest('[data-q]') && !fini) { pause = true; const r = await fenetre('<h2>On fait une pause ?</h2><p>L\'affaire t\'attendra : tu pourras la reprendre où tu en es.</p>', [['Continuer', 'non', 'p'], ['Arrêter', 'oui']]); if (r.v === 'oui') { fini = true; arret(); Sons.musique(false); ok(null); } else pause = false; }
       };
-      setTimeout(() => { if (!fini) { dire(); setTimeout(() => !fini && Sons.musique(true), 1600); } }, 250);
+      setTimeout(() => { if (!fini) { dire().then(() => { if (!fini && App().contains(aire)) Sons.musique(true); }); } }, 250); setTimeout(() => { if (!fini) $('.arcade .astuce')?.classList.add('vu'); }, 9000);
       arret = LANCE[type](aire, api);
     });
   }
@@ -49,7 +52,7 @@ const Arcade = (() => {
     let g0 = 1 + (Math.random() * 2e9 | 0);           // une ville différente à chaque course
     const al = () => (g0 = (g0 * 16807) % 2147483647) / 2147483647;
     function taille() {
-      const r = aire.getBoundingClientRect(); dpr = Math.min(1.5, devicePixelRatio || 1); cv.width = Math.max(2, r.width * dpr); cv.height = Math.max(2, r.height * dpr); e = Math.min(cv.height / H, cv.width / 860); W = cv.width / e; haut = cv.height - H * e;
+      const r = aire.getBoundingClientRect(); dpr = Math.min(1.5, devicePixelRatio || 1); cv.width = Math.max(2, r.width * dpr); cv.height = Math.max(2, r.height * dpr); e = Math.min(cv.height / H, cv.width / (r.width < 620 ? 640 : 860)); W = cv.width / e; haut = cv.height - H * e;
       // deux décors peints une seule fois, puis simplement décalés
       fonds = [[CIEL[1], 210, .18], [CIEL[2], 130, .4]].map(([c, h, v]) => { const f = document.createElement('canvas'); f.width = 1400; f.height = 420; const x = f.getContext('2d'); x.fillStyle = c; for (let i = 0; i < 1400;) { const l = 70 + al() * 80, k = h * (.6 + al() * .7); if (i + l > 1400) break; x.fillRect(i, 420 - k, l, k); if (al() > .5) { x.beginPath(); x.moveTo(i - 6, 420 - k); x.lineTo(i + l / 2, 380 - k); x.lineTo(i + l + 6, 420 - k); x.fill(); } x.save(); x.fillStyle = '#ffd97255'; for (let n = 0; n < 5; n++) if (al() > .4) x.fillRect(i + 10 + al() * (l - 26), 440 - k + al() * k * .5, 9, 12); x.restore(); i += l; } return { f, v }; });
     }

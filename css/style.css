@@ -150,3 +150,34 @@ body:has(.jeu .compte) .bandeau.t{top:124px}
 .zzz text{animation:zzz 2.4s ease-in-out infinite}.zzz text:nth-child(2){animation-delay:.4s}.zzz text:nth-child(3){animation-delay:.8s}@keyframes zzz{0%,100%{opacity:0}40%,75%{opacity:1}}.flocons{animation:neige 3s linear infinite alternate}@keyframes neige{from{transform:translateY(-14px)}to{transform:translate(8px,56px)}}
 @media(max-width:600px){.bulle{font-size:16px;padding:8px 14px}}
 .bulle{white-space:pre-line}
+.contexte{text-align:center;padding:6px 16px 8px;font-size:clamp(17px,2.2vw,22px);line-height:1.3;background:#fff3cf;color:#2d2200;font-weight:600}.contexte b{color:#b8321c}
+
+/* ===== téléphone ===== */
+.hud,.barre,.page>header,.nuit>header,.tete{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}.clavier{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+@media(max-width:600px),(max-height:480px){
+ .rond{width:46px;height:46px;flex:none}
+ .jeu{height:100dvh;min-height:0;overflow:hidden}.feuille{min-height:0;margin:0 8px 8px;padding:10px 12px;gap:8px;border-radius:20px}.feuille.serre{padding:8px 12px;gap:8px}
+ .barre{padding-top:6px;padding-bottom:6px;gap:10px}.compte{gap:6px;padding:0 8px 7px;font-size:14px;flex-wrap:nowrap}.compte b{font-size:16px}.compte span{padding:3px 9px}.compte.clair{flex-wrap:wrap;padding:0}
+ .consigne{font-size:17px;line-height:1.2}.exemple{font-size:18px;padding-block:4px;line-height:1.3}.pourquoi{font-size:18px}
+ .saisie{min-height:54px;font-size:30px;padding:2px 12px;flex:none}.saisie::after{height:30px}
+ .feuille.serre .rang{gap:8px;flex-wrap:nowrap}.feuille.serre .b.petit{padding:7px 11px;font-size:15px;min-height:42px;white-space:nowrap}.feuille.serre .b.petit svg{width:20px;height:20px}
+ .clavier{padding-top:8px;gap:6px}.clavier button{height:clamp(40px,6.3dvh,52px);border-radius:9px}.clavier .acc{flex-wrap:wrap;gap:5px}.clavier .acc button{flex:0 0 calc((100% - 30px)/7);height:clamp(36px,5.4dvh,44px)}
+ .tete{padding-top:8px;padding-bottom:8px;gap:8px}.tete .rond{width:44px;height:44px}.tete b{font-size:17px}.tete small{font-size:13px;white-space:nowrap}
+ .ville{flex:0 0 clamp(150px,31dvh,260px);min-height:0}.bureau{padding:14px 14px 20px;margin-top:-10px}h1{font-size:25px}
+ .nuit>header,.page>header{padding-top:8px;padding-bottom:8px;gap:10px}.nuit>header h1,.page>header h1{font-size:19px;line-height:1.15}.bourse{padding:7px 12px;font-size:17px}
+ .une,.une:has(.ami){flex-direction:row;text-align:left;padding:14px;gap:14px}.une>div:last-child{justify-items:start;gap:8px;min-width:0}.une h2{font-size:21px;line-height:1.15}.une p{font-size:16px;line-height:1.3}.une .b{padding:10px 14px;font-size:17px}.une .chatte svg{width:78px;height:94px}.une .chatte .ami{width:38px;height:38px;right:-12px;bottom:-14px}
+ .vitrine{gap:12px;padding:12px}.vitrine .chatte svg{width:84px;height:100px}.vitrine .ami{width:48px;height:48px;margin-left:-6px}.vitrine p{font-size:16px;line-height:1.3}.onglets2{gap:7px;margin:12px 0 0}.onglets2 button{font-size:16px;padding:7px 13px;min-height:44px}
+ .hud{padding-top:5px;padding-bottom:5px;gap:8px}.hud .bourse{padding:5px 10px}.astuce{font-size:15px;padding:5px 10px 7px;min-height:0;line-height:1.25}.contexte{font-size:16px;padding:4px 10px 5px;line-height:1.25}
+ .serie{top:auto;bottom:10px;right:10px}
+}
+@media(orientation:portrait) and (max-width:600px){.piece{flex:0 0 auto;aspect-ratio:3/2;width:100%}.tiroir{flex:1;min-height:0;display:flex;flex-direction:column}.liste{flex:1;flex-wrap:wrap;overflow:auto;align-content:start;justify-content:center;gap:8px}.liste button{flex:0 0 calc((100% - 16px)/3);min-width:0;font-size:14px}.liste svg{width:90%}.bulle{top:auto;bottom:6px}}
+@media(max-height:480px) and (orientation:landscape){
+ .jeu:has(.zk){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto auto minmax(0,1fr)}.jeu:has(.zk)>*{grid-column:1}.jeu>.zk{grid-column:2;grid-row:1/-1;align-self:stretch;background:var(--fond);display:grid;align-items:end}.zk .clavier button{height:clamp(36px,13dvh,48px)}.zk .clavier .acc button{height:clamp(34px,11dvh,42px)}
+ .jeu:has(.zk) .compte{font-size:13px;gap:4px}.jeu:has(.zk) .compte span{padding:2px 7px}
+ .ville{flex-basis:46dvh}.astuce.vu{display:none}
+ .arcade{position:relative}.contexte{font-size:15px;padding:3px 10px}
+ .coffre{grid-template-rows:none;grid-template-columns:minmax(0,1fr) 220px;align-items:center;max-width:640px;margin:auto;padding:6px}.coffre .b{min-width:0;width:100%;min-height:96px}
+ .repaire{display:grid;grid-template-columns:minmax(0,1fr) min(300px,38vw);grid-template-rows:auto minmax(0,1fr)}.repaire>header{grid-column:1/-1}.tiroir{min-height:0;display:flex;flex-direction:column;padding:6px 8px}.liste{flex:1;min-height:0;flex-wrap:wrap;overflow:auto;align-content:start;gap:6px}.liste button{flex:0 0 calc((100% - 6px)/2);min-width:0}.liste svg{width:90%;height:44px}
+}
+@media(max-width:600px){.une .b,.une .b.g{padding:10px 12px;font-size:16px;min-height:48px}.une .b svg{width:20px;height:20px}}
+@media(max-width:600px){.feuille .pousse{position:sticky;bottom:-10px;background:#fff;padding:8px 0 10px;width:100%;justify-content:center;flex-wrap:nowrap;gap:8px}.feuille .pousse .b{padding:12px 14px;font-size:17px;min-height:52px}.intro h2{font-size:25px;line-height:1.15}.intro p{font-size:17px;line-height:1.35}.vole svg{width:110px;height:110px}}

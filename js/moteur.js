@@ -9,10 +9,10 @@ const Jour = {
 };
 
 const Biblio = (() => {
-  let livre = {};
+  let livre = {}, contextes = {};                    // contextes : phrases pour les mots qui se prononcent comme un autre
   // espaces insécables devant la ponctuation double et dans les guillemets
   const typo = t => t.replace(/« /g, '«\u00a0').replace(/ ([»:;!?])/g, '\u00a0$1');
-  const charger = async () => { livre = await (await fetch('data/explications.json')).json(); for (const x of Object.values(livre)) { x.e = typo(x.e); x.p = typo(x.p); x.q = (x.q || []).map(typo); } };
+  const charger = async () => { livre = await (await fetch('data/explications.json')).json(); for (const x of Object.values(livre)) { x.e = typo(x.e); x.p = typo(x.p); x.q = (x.q || []).map(typo); } try { contextes = await (await fetch('data/contextes.json')).json(); for (const k in contextes) contextes[k] = contextes[k].map(typo); } catch { contextes = {}; } };
   const fiche = m => livre[m] || livre[m.toLowerCase()] || null;
   /** Tout ce que le jeu sait dire d'un mot. Niveaux : 0 = corrigé par le parent, 1 rédigé, 2 règle, 3 à photographier. */
   function expliquer(mot, cat, article = '') {
@@ -28,6 +28,9 @@ const Biblio = (() => {
     // la phrase utilise le déterminant de la fiche : « une boussole », pas « la boussole »
     if (perso?.phrase) s.phrase = perso.phrase;
     else if (n1 && article) { const b = avecArticle([n1.p, ...n1.q], article, mot); s.phrase = b.length ? b[Math.floor(Date.now() / 864e5) % b.length] : ''; }
+    const cx = contextes[mot] || contextes[mot.toLowerCase()]; if (!s.phrase && cx) { const b = article ? avecArticle(cx, article, mot) : cx; s.phrase = b[0] || ''; }
+    // une phrase qui donne le sens, même si son déterminant n'est pas celui de la fiche
+    s.sens = s.phrase || perso?.phrase || n1?.p || cx?.[0] || '';
     s.lecture = s.phrase;
     if (!s.phrase && article && article !== 'se' && article !== "s'") { const g = article + (article.endsWith("'") ? '' : ' ') + mot, d = PORTEUSES[[...mot].length % 2]; s.phrase = typo(`${d} ${g}.`); s.lecture = [d, g]; s.porteuse = true; }
     s.texte = typo(s.texte); s.autre = typo(s.autre); s.regles = r; return s;

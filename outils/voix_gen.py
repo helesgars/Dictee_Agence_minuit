@@ -34,6 +34,7 @@ E.sort(reverse=True);cpt={'NOM':1500,'VER':700,'ADJ':600,'ADV':120}
 for f,k,g,ge in E:
     if cpt[g]<=0: continue
     cpt[g]-=1;T+=[(y,'extra') for y in (formes(k,ge or '?') if g=='NOM' else [k])]
+T+=[(p,'phrase') for l in json.load(open('/home/claude/agence-minuit/data/contextes.json')).values() for p in l]
 T+=[(x,'mot') for x in ('feu','du feu','les feux','des feux','un jeu','des jeux','les jeux','les cheveux','des cheveux','les yeux','des yeux','bleus')]
 T+=[(x,'mot') for x in ('une chanteuse','la chanteuse','un chanteur','le chanteur')]
 T=list(dict.fromkeys(T));vus=set();T=[t for t in T if not(t[0] in vus or vus.add(t[0]))]
@@ -72,6 +73,7 @@ if __name__=='__main__':
     tts=VE.kokoro();asr=VE.asr();t0=time.time();n=0
     for t,ty in T:
         f=nomf(t)
+        if os.environ.get('SEUL',ty)!=ty: continue
         if os.path.exists(f+'.json') and (ty!='extra' or 'v' in json.load(open(f+'.json'))): continue
         cible=ph(t);mieux=None
         base=t if t[-1] in '.!?:' else t+'.'
